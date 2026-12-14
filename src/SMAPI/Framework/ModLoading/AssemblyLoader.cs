@@ -17,7 +17,7 @@ using StardewModdingAPI.Toolkit.Utilities;
 namespace StardewModdingAPI.Framework.ModLoading;
 
 /// <summary>Preprocesses and loads mod assemblies.</summary>
-internal class AssemblyLoader : IDisposable
+internal partial class AssemblyLoader : IDisposable
 {
     /*********
     ** Fields
@@ -67,6 +67,9 @@ internal class AssemblyLoader : IDisposable
         this.Monitor = monitor;
         this.RewriteMods = rewriteMods;
         this.LogTechnicalDetailsForBrokenMods = logTechnicalDetailsForBrokenMods;
+#if SMAPI_FOR_ANDROID
+        this.Cache = new(monitor, paranoidMode, rewriteMods, logTechnicalDetailsForBrokenMods); // Android: reuse rewritten mod assemblies across launches
+#endif
         this.AssemblyMap = this.TrackForDisposal(Constants.GetAssemblyMap(targetPlatform));
 
         // init resolver
@@ -175,6 +178,11 @@ internal class AssemblyLoader : IDisposable
 #endif
 
             // load assembly
+#if SMAPI_FOR_ANDROID
+            if (changed && this.Cache.TryLoad(assembly, out Assembly? cachedAssembly)) // Android: load the cached rewrite output
+                lastAssembly = cachedAssembly;
+            else
+#endif
             if (changed)
             {
                 if (!oneAssembly)
@@ -185,12 +193,18 @@ internal class AssemblyLoader : IDisposable
                 using MemoryStream outSymbolStream = new();
                 assembly.Definition.Write(outAssemblyStream, new WriterParameters { WriteSymbols = true, SymbolStream = outSymbolStream, SymbolWriterProvider = this.SymbolWriterProvider });
                 byte[] bytes = outAssemblyStream.ToArray();
+#if SMAPI_FOR_ANDROID
+                this.Cache.SaveRewritten(mod, assembly, bytes, outSymbolStream.ToArray()); // Android: cache the rewrite output
+#endif
                 lastAssembly = Assembly.Load(bytes, outSymbolStream.ToArray());
             }
             else
             {
                 if (!oneAssembly)
                     this.Monitor.Log($"      Loading assembly '{assembly.File.Name}'...");
+#if SMAPI_FOR_ANDROID
+                this.Cache.SaveUnchanged(mod, assembly); // Android: remember that this assembly needed no rewrite
+#endif
                 lastAssembly = Assembly.UnsafeLoadFrom(assembly.File.FullName);
             }
 
@@ -240,6 +254,9 @@ internal class AssemblyLoader : IDisposable
     /// <summary>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</summary>
     public void Dispose()
     {
+#if SMAPI_FOR_ANDROID
+        this.Cache.Flush(); // Android: prune the rewrite cache and log its stats
+#endif
         foreach (IDisposable instance in this.Disposables)
             instance.Dispose();
     }
@@ -286,6 +303,9 @@ internal class AssemblyLoader : IDisposable
         {
             byte[] assemblyBytes = File.ReadAllBytes(file.FullName);
             Stream readStream = this.TrackForDisposal(new MemoryStream(assemblyBytes));
+#if SMAPI_FOR_ANDROID
+            this.TryUseRewriteCache(file, assemblyBytes, ref readStream); // Android: parse a cached rewritten assembly instead
+#endif
 
             try
             {
@@ -341,6 +361,10 @@ internal class AssemblyLoader : IDisposable
     /// <exception cref="IncompatibleInstructionException">An incompatible CIL instruction was found while rewriting the assembly.</exception>
     private bool RewriteAssembly(IModMetadata mod, AssemblyDefinition assembly, HashSet<string> loggedMessages, string logPrefix)
     {
+#if SMAPI_FOR_ANDROID
+        if (this.Cache.TryReplay(mod, assembly, loggedMessages, out bool cachedChanged)) // Android: reuse a cached rewrite result
+            return cachedChanged;
+#endif
         ModuleDefinition module = assembly.MainModule;
         string filename = $"{assembly.Name.Name}.dll";
 
@@ -498,7 +522,11 @@ internal class AssemblyLoader : IDisposable
         else
             phrase = string.Join(", ", handler.Phrases.OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
 
-        this.Monitor.LogOnce(loggedMessages, template.Replace("$phrase", phrase));
+        string message = template.Replace("$phrase", phrase);
+#if SMAPI_FOR_ANDROID
+        this.Cache.RecordMessage(message); // Android: replay this when the assembly is loaded from the cache
+#endif
+        this.Monitor.LogOnce(loggedMessages, message);
     }
 
     /// <summary>Get the correct reference to use for compatibility with the current platform.</summary>

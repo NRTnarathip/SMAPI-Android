@@ -36,7 +36,8 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 
 **ข้อตกลงโค้ด Android:** ของที่แตะเฉพาะ Android ให้อยู่ใน
 `#if SMAPI_FOR_ANDROID` หรือไฟล์ `partial class` ชื่อ `*.Android.cs`
-(`Constants.Android.cs`, `Monitor.Android.cs`, `SCore.Android.cs`, `ModContentManager.Android.cs`)
+(`Constants.Android.cs`, `Monitor.Android.cs`, `SCore.Android.cs`, `ModContentManager.Android.cs`,
+`AssemblyLoader.Android.cs`)
 — อย่าแก้ไฟล์ upstream ตรง ๆ ถ้าเลี่ยงได้ เพื่อให้ merge รุ่นถัดไปไม่ conflict
 
 ## กฎ merge-friendly (สำคัญ — ใช้ทุกครั้งที่แก้โค้ด)
@@ -357,4 +358,5 @@ git merge <version>         # เช่น 4.5.2
 - `../SMAPI-Android-Launcher/Launcher/docs/building.md` — build prerequisites, assembly store
 - `docs/android-mobile-audit.md` — backlog/audit ของ `src/SMAPI/Android/*` (P0/P1/P2 + test plan)
 - `docs/android-audio-cue-loading.md` — ทำไม audio cue startup เคยช้า + วิธี optimize (decode off main thread)
+- `docs/android-rewrite-cache.md` — cache ผล rewrite mod assembly (`rewrite_cache` command, key, invalidation)
 - `docs/release-notes.md` — upstream changes; `docs/technical/smapi.md` — build/technical docs
