@@ -109,9 +109,19 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 .\PackSMAPIZip.exe
 ```
 
-- โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/Android Release`
+- ทางลัดจาก repo root: `pack-release.ps1` (build `Android Release` + pack เป็นรุ่น official)
+  และ `pack-debug.ps1` (build `Android Debug` + pack เป็นรุ่นทดสอบ ชื่อไฟล์ลงท้าย `-Debug`)
+  — ทั้งคู่ build SMAPI + PackSMAPIZip + pack จบในคำสั่งเดียว โดยเรียก
+  `scripts/pack-smapi.ps1 -Configuration "<config>"`; เติม `-NoPause` เพื่อไม่ให้รอ Enter
+  (ถ้า execution policy บล็อก: `powershell -ExecutionPolicy Bypass -File .\pack-release.ps1`)
+  script ตั้ง `BuildOutputDir=<repo root>\Artifacts` แล้วส่งเป็น argument ให้ exe
+- `PackSMAPIZip.exe [BuildOutputDir]` — argument แรกคือโฟลเดอร์ปลายทางของ zip (ไม่ใส่ = current directory)
+- โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/`
+  แล้วเลือก build ที่ใหม่สุดระหว่าง `Android Release` กับ `Android Debug`
   **ต้องรันจากโฟลเดอร์ output ของ PackSMAPIZip** (หรือใช้ shortcut `PackSMAPIZip BinOutput.lnk`)
-- ผลลัพธ์: `SMAPI-Android-4.5.2.5-(<buildCode>).zip` ในโฟลเดอร์เดียวกัน
+- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-(<buildCode>).zip` ที่ repo root (โฟลเดอร์ `Artifacts/`
+  ถูก gitignore); ถ้า build ไม่ใช่ `Android Release` จะต่อท้ายเป็น `...-(<buildCode>)-Debug.zip`
+  (อ่านจาก `AndroidBuildInfo.BuildType`)
 - เวอร์ชัน Android มาจาก `EarlyConstants.RawApiVersionForAndroid` ใน `src/SMAPI/Constants.Android.cs`
   (`RawApiVersion` + `AndroidPatchNumber`) — bump `AndroidPatchNumber` มือเมื่อออกรุ่นแก้บั๊ก Android
 

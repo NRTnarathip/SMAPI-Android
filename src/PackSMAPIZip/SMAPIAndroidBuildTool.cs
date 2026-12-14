@@ -38,4 +38,13 @@ internal class SMAPIAndroidBuildTool
     {
         return long.Parse(this.ReadConstant(this.SMAPIAndroidBuild_TypeDef, "BuildCode") as string);
     }
+
+    /// <summary>Get the build type recorded in the assembly: <c>Release</c> or <c>Debug</c>.</summary>
+    public string GetBuildType()
+    {
+        // assemblies built before BuildType existed are unverified test builds
+        string? buildType = this.SMAPIAndroidBuild_TypeDef.Fields
+            .SingleOrDefault(p => p.Name == "BuildType")?.Constant as string;
+        return buildType is "Release" ? "Release" : "Debug";
+    }
 }

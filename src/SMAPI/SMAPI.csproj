@@ -24,13 +24,16 @@
   <!--SMAPI Android Build-->
   <PropertyGroup>
     <AndroidBuildCode>$([System.DateTimeOffset]::UtcNow.ToUnixTimeSeconds())</AndroidBuildCode>
+    <!-- Release = official build for Nexus; every other configuration is an unverified test build. -->
+    <AndroidBuildType Condition="'$(Configuration)' == 'Android Release' Or '$(Configuration)' == 'Release'">Release</AndroidBuildType>
+    <AndroidBuildType Condition="'$(AndroidBuildType)' == ''">Debug</AndroidBuildType>
   </PropertyGroup>
 
-  <!-- generate the build-code constant without a source-generator package -->
+  <!-- generate the build constants without a source-generator package -->
   <Target Name="GenerateAndroidBuildInfo" BeforeTargets="CoreCompile">
     <WriteLinesToFile
       File="$(IntermediateOutputPath)AndroidBuildInfo.g.cs"
-      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string BuildCode = &quot;$(AndroidBuildCode)&quot;%3B } }"
+      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string BuildCode = &quot;$(AndroidBuildCode)&quot;%3B public const string BuildType = &quot;$(AndroidBuildType)&quot;%3B } }"
       Overwrite="true"
       WriteOnlyWhenDifferent="true" />
     <ItemGroup>

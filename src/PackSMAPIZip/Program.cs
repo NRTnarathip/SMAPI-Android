@@ -18,16 +18,18 @@ internal class Program
         string version = RawApiVersionForAndroidField.Constant as string;
         return version;
     }
-    static async Task Main(string[] args)
+    static async Task<int> Main(string[] args)
     {
         try
         {
             await StartRunPack(args);
+            return 0;
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
             Console.Read();
+            return 1;
         }
     }
 
@@ -38,12 +40,45 @@ internal class Program
         return finalName;
     }
 
+    /// <summary>Find the most recent SMAPI build, whether it was built as Release or Debug.</summary>
+    static string GetSMAPIBinDir()
+    {
+        string repoRoot = GetParentDirectory(Directory.GetCurrentDirectory(), 4);
+        string[] candidates =
+        [
+            Path.Combine(repoRoot, "SMAPI/bin/Arm64/Android Release"),
+            Path.Combine(repoRoot, "SMAPI/bin/Arm64/Android Debug")
+        ];
+
+        string? newestDir = null;
+        long newestBuildCode = long.MinValue;
+        foreach (string dir in candidates)
+        {
+            string dllPath = Path.Combine(dir, StardewModdingAPIFileName);
+            if (!File.Exists(dllPath))
+                continue;
+
+            long buildCode = new SMAPIAndroidBuildTool(dllPath).GetBuildCode();
+            if (buildCode > newestBuildCode)
+            {
+                newestBuildCode = buildCode;
+                newestDir = dir;
+            }
+        }
+
+        return newestDir ?? throw new FileNotFoundException(
+            $"No SMAPI build found in: {string.Join(", ", candidates)}. Build src/SMAPI first.");
+    }
+
     static async Task StartRunPack(string[] args)
     {
+        //Output folder for the packed zip: first arg, or the current directory when omitted.
+        string buildOutputDir = args.Length > 0 && !string.IsNullOrWhiteSpace(args[0])
+            ? Path.GetFullPath(args[0])
+            : Directory.GetCurrentDirectory();
 
         //Create Folder SMAPI-x.x.x.x
-        string SMAPIBinDir = GetParentDirectory(Directory.GetCurrentDirectory(), 4);
-        SMAPIBinDir = Path.Combine(SMAPIBinDir, "SMAPI/bin/Arm64/Android Release");
+        string SMAPIBinDir = GetSMAPIBinDir();
         var outputSMAPIZipFileName = GetOutputSMAPIZipFileName(SMAPIBinDir);
         Console.WriteLine("Start Pack: " + outputSMAPIZipFileName);
         string smapiOutputDir = Path.Combine(Directory.GetCurrentDirectory(), outputSMAPIZipFileName);
@@ -76,11 +111,20 @@ internal class Program
 
 
         //Pack SMAPI-x.x.x.x.zip from directory SMAPI-x.x.x.x
-        string outputZipFilePath = Path.Combine(Directory.GetCurrentDirectory(), outputSMAPIZipFileName + ".zip");
+        Directory.CreateDirectory(buildOutputDir);
+        Console.WriteLine("output dir: " + buildOutputDir);
+        string outputZipFilePath = Path.Combine(buildOutputDir, outputSMAPIZipFileName + ".zip");
         string stardewModdingAPIFilePath = Path.Combine(SMAPIBinDir, StardewModdingAPIFileName);
         var buildTool = new SMAPIAndroidBuildTool(stardewModdingAPIFilePath);
         string buildCode = $"{buildTool.GetBuildCode()}";
+        string buildType = buildTool.GetBuildType();
+        Console.WriteLine("build type: " + buildType);
         outputZipFilePath = outputZipFilePath.Replace(".zip", $"-({buildCode}).zip");
+        if (buildType != "Release")
+        {
+            // unverified test build; keep it distinguishable from official Nexus releases
+            outputZipFilePath = outputZipFilePath.Replace(".zip", $"-{buildType}.zip");
+        }
 
         Console.WriteLine("try pack SMPAI.zip output at " + outputZipFilePath);
         using var zipStream = File.Open(outputZipFilePath, FileMode.Create, FileAccess.ReadWrite);

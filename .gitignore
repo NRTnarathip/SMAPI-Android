@@ -51,3 +51,6 @@ src/SMAPI.Mods.SaveBackup
 
 # local agent/tooling state
 /.zcode/
+
+# packed SMAPI zips from PackSMAPIZip
+/Artifacts/
