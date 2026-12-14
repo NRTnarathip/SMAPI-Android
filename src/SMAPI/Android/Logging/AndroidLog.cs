@@ -17,11 +17,17 @@ public static class AndroidLog
         0
     ) == 1;
 
+    /// <summary>Whether ADB integration is enabled in <c>.smapi/settings.json</c>.</summary>
+    public static bool IsEnabled { get; set; } = true;
+
+    /// <summary>Whether a message should be mirrored to logcat.</summary>
+    private static bool IsActive => IsEnabled && IsAdbEnabled;
+
     /// <summary>Write a message to logcat, if ADB debugging is enabled.</summary>
     /// <param name="message">The message to write.</param>
     public static void Write(object? message)
     {
-        if (!IsAdbEnabled)
+        if (!IsActive)
             return;
 
         try

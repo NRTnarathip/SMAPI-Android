@@ -49,7 +49,7 @@ internal sealed class RewriteCacheCommand : IInternalCommand
                 {
                     bool enabled = action == "on";
                     RewrittenAssemblyCache.SetEnabledOnDisk(enabled);
-                    monitor.Log($"rewrite_cache: {(enabled ? "enabled" : "disabled")}. This takes effect on the next launch.", LogLevel.Info);
+                    monitor.Log($"rewrite_cache: {(enabled ? "enabled" : "disabled")} in '.smapi/settings.json'. This takes effect on the next launch.", LogLevel.Info);
                 }
                 break;
 
@@ -68,7 +68,8 @@ internal sealed class RewriteCacheCommand : IInternalCommand
 
         monitor.Log(
             $"rewrite_cache: {(enabled ? "enabled" : "disabled")}, {entries} cached assembl{(entries == 1 ? "y" : "ies")} ({FormatSize(size)}).\n"
-            + $"  path: {RewrittenAssemblyCache.RootPath}\n"
+            + $"  settings: {RewrittenAssemblyCache.SettingsPath}\n"
+            + $"  cache: {RewrittenAssemblyCache.RootPath}\n"
             + $"  last run: {RewrittenAssemblyCache.LastSummary ?? "no mod load has happened yet"}",
             LogLevel.Info
         );

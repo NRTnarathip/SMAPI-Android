@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Mono.Cecil;
 using Newtonsoft.Json;
+using StardewModdingAPI.Android.Configuration;
 using StardewModdingAPI.Framework;
 using StardewModdingAPI.Framework.ModLoading;
 using StardewModdingAPI.Toolkit.Framework.ModData;
@@ -30,7 +31,7 @@ internal sealed class RewrittenAssemblyCache
     private const int FormatVersion = 1;
 
     /// <summary>The default maximum size of the cache, after which the oldest entries are deleted.</summary>
-    private const long DefaultMaxSizeBytes = 512L * 1024 * 1024;
+    private const long DefaultMaxSizeBytes = AndroidSettings.DefaultRewriteCacheMaxSizeBytes;
 
     /// <summary>An environment variable which disables the cache when set, for troubleshooting.</summary>
     private const string DisableEnvironmentVariable = "SMAPI_NO_REWRITE_CACHE";
@@ -88,7 +89,7 @@ internal sealed class RewrittenAssemblyCache
     public static string RootPath => Path.Combine(Constants.DataPath, ".smapi", "rewrite-cache");
 
     /// <summary>The settings file path.</summary>
-    public static string SettingsPath => Path.Combine(RootPath, "settings.json");
+    public static string SettingsPath => AndroidSettings.SettingsPath;
 
     /// <summary>The latest cache summary from <see cref="Flush"/>, for the <c>rewrite_cache status</c> command.</summary>
     public static string? LastSummary { get; private set; }
@@ -109,7 +110,7 @@ internal sealed class RewrittenAssemblyCache
         this.RewriteMods = rewriteMods;
         this.LogTechnicalDetails = logTechnicalDetailsForBrokenMods;
 
-        Settings settings = LoadSettings();
+        RewriteCacheSettings settings = AndroidSettings.Current.RewriteCache;
         this.MaxSizeBytes = settings.MaxSizeBytes > 0 ? settings.MaxSizeBytes : DefaultMaxSizeBytes;
 
         string? disableOverride = Environment.GetEnvironmentVariable(DisableEnvironmentVariable);
@@ -127,7 +128,7 @@ internal sealed class RewrittenAssemblyCache
             }
         }
         else if (!settings.Enabled)
-            this.DisabledReason = "turned off with the 'rewrite_cache off' command";
+            this.DisabledReason = "turned off in '.smapi/settings.json'";
         else
             this.DisabledReason = $"the {DisableEnvironmentVariable} environment variable is set";
     }
@@ -347,16 +348,13 @@ internal sealed class RewrittenAssemblyCache
     /// <summary>Get whether the cache is enabled in its settings file.</summary>
     public static bool IsEnabledOnDisk()
     {
-        return LoadSettings().Enabled;
+        return AndroidSettings.Current.RewriteCache.Enabled;
     }
 
     /// <summary>Persist whether the cache should be enabled.</summary>
     public static void SetEnabledOnDisk(bool enabled)
     {
-        Settings settings = LoadSettings();
-        settings.Enabled = enabled;
-        Directory.CreateDirectory(RootPath);
-        File.WriteAllText(SettingsPath, JsonConvert.SerializeObject(settings, Formatting.Indented));
+        AndroidSettings.Update(settings => settings.RewriteCache.Enabled = enabled);
     }
 
     /// <summary>Delete every cached assembly.</summary>
@@ -686,27 +684,6 @@ internal sealed class RewrittenAssemblyCache
         }
     }
 
-    /// <summary>Load the cache settings, falling back to defaults.</summary>
-    private static Settings LoadSettings()
-    {
-        try
-        {
-            if (File.Exists(SettingsPath))
-            {
-                Settings? settings = JsonConvert.DeserializeObject<Settings>(File.ReadAllText(SettingsPath));
-                if (settings is not null)
-                    return settings;
-            }
-        }
-        catch
-        {
-            // use defaults
-        }
-
-        return new Settings();
-    }
-
-
     /*********
     ** Private types
     *********/
@@ -750,16 +727,6 @@ internal sealed class RewrittenAssemblyCache
             this.JsonPath = jsonPath;
             this.PdbPath = pdbPath;
         }
-    }
-
-    /// <summary>The persisted cache settings.</summary>
-    internal sealed class Settings
-    {
-        /// <summary>Whether the cache is enabled.</summary>
-        public bool Enabled { get; set; } = true;
-
-        /// <summary>The maximum cache size in bytes; zero or negative uses the default.</summary>
-        public long MaxSizeBytes { get; set; } = DefaultMaxSizeBytes;
     }
 }
 #endif

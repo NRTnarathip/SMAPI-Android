@@ -45,14 +45,18 @@ Branch: `sync/4.5.2` (fork อยู่บน SMAPI 4.5.2)
 ## เก็บที่ไหน
 
 ```
-/storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/rewrite-cache/
-  settings.json                                  { enabled, maxSizeBytes }
-  v1/<AndroidBuildInfo.BuildCode>/
-    ContentPatcher.<sha256-key>.dll              DLL ที่ rewrite แล้ว
-    ContentPatcher.<sha256-key>.pdb              portable PDB ที่ match กัน
-    ContentPatcher.<sha256-key>.json             sidecar metadata
+/storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/
+  settings.json                                  { Adb, RewriteCache: { Enabled, MaxSizeBytes }, DisabledMods }
+  rewrite-cache/
+    v1/<AndroidBuildInfo.BuildCode>/
+      ContentPatcher.<sha256-key>.dll            DLL ที่ rewrite แล้ว
+      ContentPatcher.<sha256-key>.pdb            portable PDB ที่ match กัน
+      ContentPatcher.<sha256-key>.json           sidecar metadata
 ```
 
+- ค่าของ cache อยู่ใน `.smapi/settings.json` (`RewriteCache.Enabled`, `RewriteCache.MaxSizeBytes`)
+  — ดู `docs/android-settings.md`; ไฟล์เก่าที่ `rewrite-cache/settings.json` ถูก import
+  และลบทิ้งอัตโนมัติเมื่อเปิดรุ่นนี้ครั้งแรก
 - `<AndroidBuildInfo.BuildCode>` คือ Unix timestamp ของ build SMAPI ปัจจุบัน (generate ใน
   `SMAPI.csproj` target `GenerateAndroidBuildInfo`) — **build ใหม่ = cache ใหม่ทั้งชุด**
   dir ของ build เก่าจะถูกลบตอนเริ่ม mod loading
@@ -127,8 +131,8 @@ rewrite_cache on          # เปิดกลับ
 
 ปิดชั่วคราวเพื่อ debug ได้ด้วย environment variable `SMAPI_NO_REWRITE_CACHE=1`
 
-ขนาดสูงสุดตั้งได้ใน `settings.json` (`maxSizeBytes`, default 512 MiB) — เกินแล้วลบ entry
-เก่าสุด (ตาม mtime ของ sidecar) จนเหลือ 80% ของเพดาน
+ขนาดสูงสุดตั้งได้ใน `.smapi/settings.json` (`RewriteCache.MaxSizeBytes`, default 512 MiB) —
+เกินแล้วลบ entry เก่าสุด (ตาม mtime ของ sidecar) จนเหลือ 80% ของเพดาน
 
 ---
 

@@ -1,0 +1,97 @@
+# Android — SMAPI settings (`.smapi/settings.json`)
+
+อัปเดต: 2026-12-14
+Branch: `sync/4.5.2`
+ไฟล์ที่เกี่ยวข้อง:
+`src/SMAPI/Android/Configuration/AndroidSettings.cs`,
+`src/SMAPI/Android/ModLoading/DisabledModFilter.cs`,
+`src/SMAPI/Android/Commands/ModsCommand.cs`,
+`src/SMAPI/Android/Loading/…` (ผู้ใช้ค่า `Adb`)
+
+ไฟล์นี้เก็บค่าตั้งเฉพาะ Android ที่ไม่เกี่ยวกับ `smapi-internal/config.json` ของ upstream
+เพื่อให้ merge รุ่นใหม่ได้ง่าย — เกมจะสร้างไฟล์นี้พร้อมค่า default ให้เองตอนเปิดครั้งแรก
+
+---
+
+## Path
+
+```
+/storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/settings.json
+```
+
+ค่าเริ่มต้น:
+
+```json
+{
+  "Adb": true,
+  "RewriteCache": {
+    "Enabled": true,
+    "MaxSizeBytes": 536870912
+  },
+  "DisabledMods": []
+}
+```
+
+แก้ไฟล์ได้ขณะเกมปิดอยู่; ค่าที่เกี่ยวกับ mod loading / startup จะมีผลตอนเปิดเกมครั้งถัดไป
+
+---
+
+## Fields
+
+| Field | Default | ความหมาย |
+|---|---|---|
+| `Adb` | `true` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
+| `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
+| `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |
+| `DisabledMods` | `[]` | รายการ mod ที่ให้ข้ามตอน load |
+
+`MaxSizeBytes` ≤ 0 หมายถึงใช้ค่า default
+
+---
+
+## Disabled mods
+
+ค่าใน `DisabledMods` จับแบบ **case-insensitive** และรับได้ 3 แบบ:
+
+1. **UniqueID** จาก `manifest.json` — เช่น `Pathoschild.ContentPatcher`
+2. **ชื่อโฟลเดอร์** ของ mod — เช่น `ContentPatcher`
+3. **path สัมพัทธ์จากโฟลเดอร์ `Mods`** — เช่น `Group/ContentPatcher`
+
+ตัวอย่าง:
+
+```json
+{
+  "DisabledMods": [
+    "Pathoschild.ContentPatcher",
+    "Immersive Farm 2 Remastered"
+  ]
+}
+```
+
+mod ที่ตรงจะถูกกรองออกก่อน validate/load จึงไม่เกิด warning และไม่ถูกโหลด — แต่ mod อื่นที่
+**require** mod ที่ถูกปิดจะ load ไม่ได้ตาม dependency ปกติ (SMAPI จะรายงานว่า dependency
+missing/failed) ถ้าต้องการเก็บไว้เป็น optional dependency ให้แก้ manifest ของ mod นั้นเอง
+
+ตอน load ถ้ามี entry ที่ไม่ตรงกับ mod ที่ติดตั้ง SMAPI จะ log warning ให้เห็น
+
+---
+
+## คำสั่งในเกม / ผ่าน ADB bridge
+
+```
+mods list                          # ดูรายการที่ปิดอยู่
+mods disable <id หรือ folder>      # เพิ่มเข้า DisabledMods
+mods enable <id หรือ folder>       # ลบออกจาก DisabledMods
+rewrite_cache status               # ดูสถานะ cache + path ของ settings.json
+rewrite_cache on | off             # เปลี่ยน RewriteCache.Enabled
+```
+
+เปลี่ยนแล้วมีผลตอนเปิดเกมครั้งถัดไป (mod ถูกโหลดก่อนคำสั่งจะทำงาน)
+
+---
+
+## Migration
+
+เดิม rewrite cache เก็บค่าของตัวเองที่ `.smapi/rewrite-cache/settings.json`
+ถ้าไฟล์ใหม่ยังไม่มี ระบบจะ import `{ Enabled, MaxSizeBytes }` จากไฟล์เก่าเข้า
+`RewriteCache` แล้วลบไฟล์เก่าทิ้ง เพื่อให้เหลือ source of truth เดียว

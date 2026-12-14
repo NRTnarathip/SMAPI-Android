@@ -532,6 +532,11 @@ internal partial class SCore : IDisposable
                 this.Monitor.Log($"  Skipped {mod.GetRelativePathWithRoot()} (folder name starts with a dot).");
             mods = mods.Where(p => !p.IsIgnored).ToArray();
 
+#if SMAPI_FOR_ANDROID
+            // Android: skip mods disabled in '.smapi/settings.json'
+            mods = StardewModdingAPI.Android.ModLoading.DisabledModFilter.Apply(mods, this.Monitor);
+#endif
+
             // validate manifests
             resolver.ValidateManifests(mods, Constants.ApiVersion, Constants.GameVersion, toolkit.GetUpdateUrl, getFileLookup: this.GetFileLookup);
 

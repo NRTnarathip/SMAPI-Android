@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using StardewModdingAPI.Android.Backup;
+using StardewModdingAPI.Android.Configuration;
 using StardewModdingAPI.Android.Logging;
 using StardewModdingAPI.Android.ModFixes;
 using StardewModdingAPI.Android.Rewriters;
@@ -21,19 +22,23 @@ internal static class AndroidBootstrap
     /// <summary>Prepare logging, overlays, and the ADB bridge before the game starts.</summary>
     internal static void Initialize()
     {
+        bool adbEnabled = AndroidSettings.Current.Adb;
+        AndroidLog.IsEnabled = adbEnabled;
+
         AndroidLog.Write("===========================");
         AndroidLog.Write("===========================");
         AndroidLog.Write("On AndroidBootstrap.Initialize()");
 
         try
         {
-            if (AndroidLog.IsAdbEnabled)
+            if (adbEnabled && AndroidLog.IsAdbEnabled)
                 Log.enabled = true;
 
             HarmonyInstance = new Harmony(nameof(AndroidBootstrap));
             VersionOverlay.Initialize();
             // Android: let the ADB shell push SMAPI console commands into the running game.
-            Adb.AdbCommandBridge.Initialize();
+            if (adbEnabled)
+                Adb.AdbCommandBridge.Initialize();
         }
         catch (Exception ex)
         {
