@@ -37,12 +37,9 @@ src/SMAPI.Web/Properties/ServiceDependencies
 
 # macOS
 .DS_Store
-src/ReferenceAssemblies/Game/Lidgren.Network.dll
-src/ReferenceAssemblies/Game/MonoGame.Framework.dll
-src/ReferenceAssemblies/Game/StardewValley.dll
-src/ReferenceAssemblies/Game/StardewValley.GameData.dll
-src/ReferenceAssemblies/Game/xTile.dll
-src/ReferenceAssemblies/Game/BmFont.dll
+
+# game reference assemblies (copied from the game install, never committed)
+src/ReferenceAssemblies/Game/
 
 # Android
 src/SMAPI.Tests
@@ -51,3 +48,6 @@ src/SMAPI.ModBuildConfig.Analyzer.Tests
 src/SMAPI.Mods.ConsoleCommands
 src/SMAPI.Mods.SaveBackup
 /src/PackSMAPIZip/PackSMAPIZip BinOutput.lnk
+
+# local agent/tooling state
+/.zcode/
