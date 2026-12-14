@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Framework.Reflection;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android.Loading;
 using StardewValley;
 using StardewValley.Mods;
 
@@ -39,15 +39,15 @@ internal partial class SCore
     {
         try
         {
-            switch (AndroidModLoaderManager.CurrentStatus)
+            switch (ModLoadCoordinator.State)
             {
-                case AndroidModLoaderManager.LoadStatus.Starting:
-                    AndroidModLoaderManager.TickUpdate();
+                case ModLoadCoordinator.ModLoadState.Starting:
+                    ModLoadCoordinator.RunPendingModEntries();
                     break;
 
-                case AndroidModLoaderManager.LoadStatus.LoadedAndNeedToConfirm:
+                case ModLoadCoordinator.ModLoadState.AwaitingConfirmation:
                     Console.WriteLine("AndroidModLoader set status to LoadedConfirm");
-                    AndroidModLoaderManager.CurrentStatus = AndroidModLoaderManager.LoadStatus.LoadedConfirm;
+                    ModLoadCoordinator.State = ModLoadCoordinator.ModLoadState.Confirmed;
                     SGameRunner.Instance.OnGameUpdating = this.OnGameUpdateForContentLoaderAndroid;
                     break;
             }
@@ -63,21 +63,21 @@ internal partial class SCore
     {
         try
         {
-            switch (AndroidContentLoaderManager.LoadState)
+            switch (ContentLoadCoordinator.State)
             {
-                case AndroidContentLoaderManager.LoadStateEnum.None:
-                case AndroidContentLoaderManager.LoadStateEnum.Loading:
-                    AndroidContentLoaderManager.UpdateMoveNextLoadContent();
+                case ContentLoadCoordinator.ContentLoadState.None:
+                case ContentLoadCoordinator.ContentLoadState.Loading:
+                    ContentLoadCoordinator.Advance();
                     break;
 
-                case AndroidContentLoaderManager.LoadStateEnum.Loaded:
+                case ContentLoadCoordinator.ContentLoadState.Loaded:
                     Console.WriteLine("AndroidContentLoader set status to Loaded");
                     break;
             }
 
             if (Game1.activeClickableMenu != null)
             {
-                AndroidModLoaderManager.StopLoggerToScreen();
+                ModLoadCoordinator.HideLogOverlay();
                 SGameRunner.Instance.OnGameUpdating = this.OnGameUpdating;
             }
         }

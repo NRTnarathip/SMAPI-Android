@@ -23,7 +23,6 @@ using StardewModdingAPI.Framework.Rendering;
 using StardewModdingAPI.Framework.StateTracking.Snapshots;
 using StardewModdingAPI.Framework.Utilities;
 using StardewModdingAPI.Internal;
-using StardewModdingAPI.Mobile;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Logging;

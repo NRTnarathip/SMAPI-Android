@@ -16,7 +16,7 @@ internal class SMAPIAndroidBuildTool
     {
         this.assembly = AssemblyDefinition.ReadAssembly(smapiDllFilePath);
         this.mainModule = this.assembly.MainModule;
-        this.SMAPIAndroidBuild_TypeDef = this.FindType("StardewModdingAPI.Mobile.SMAPIAndroidBuild");
+        this.SMAPIAndroidBuild_TypeDef = this.FindType("StardewModdingAPI.Android.AndroidBuildInfo");
     }
     private TypeDefinition FindType(string fname)
         => this.mainModule.Types.SingleOrDefault(t => t.FullName == fname);

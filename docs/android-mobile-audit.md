@@ -1,8 +1,11 @@
-# SMAPI Android — Mobile audit & TODO
+# SMAPI Android — Android runtime audit & TODO
+
+> **Note (2026-12-14):** โค้ดย้ายจาก `src/SMAPI/Mobile/` → `src/SMAPI/Android/`
+> และเปลี่ยนชื่อคลาส/ไฟล์เป็นชื่อใหม่ในตาราง § โครงสร้างของ `AGENTS.md` แล้ว
 
 อัปเดต: 2026-12-05
 Branch: `sync/4.5.2` (fork อยู่บน SMAPI 4.5.2 แล้ว)
-ไฟล์นี้คือ backlog สำหรับงาน `src/SMAPI/Mobile/*` ที่ยังไม่ได้แก้/ทดสอบ
+ไฟล์นี้คือ backlog สำหรับงาน `src/SMAPI/Android/*` ที่ยังไม่ได้แก้/ทดสอบ
 ทำทีละข้อได้ ไม่ต้องจบในวันเดียว — ติ๊กเมื่อทำ + ทดสอบบนเครื่องจริงแล้ว
 
 ## สถานะปัจจุบัน (baseline)
@@ -54,7 +57,7 @@ dotnet build src/SMAPI/SMAPI.csproj -c "Android Release" -p:Platform=ARM64 `
     - ต่างกัน **~282 mAh/h (~35%) ≈ 1.17 W ≈ 7.4% แบต/ชั่วโมง** และอุณหภูมิไม่เพิ่ม
   - counter อัปเดตเป็นชุด ๆ ทุก ~1–2 นาที และตอนถอดมี calibration drop → ค่าประมาณ ±20%
 
-- [ ] **`MobileInputTool.cs` ทิ้ง `setDown`**
+- [x] **`MobileInputTool.cs` ทิ้ง `setDown`** — แก้แล้วตอนย้ายเป็น `Android/Input/VirtualInputBridge.cs` (2026-12-14)
   - `OverrideButton(sButton, setDown)` เรียก `input.OverrideButton(sButton, true)` ตลอด
   - แก้: ส่ง `setDown` จริง + เช็ก `Game1.input as SInputState` เป็น null
   - test: virtual keyboard กด/ปล่อยปุ่มแล้วไม่ค้าง
@@ -152,7 +155,7 @@ dotnet build src/SMAPI/SMAPI.csproj -c "Android Release" -p:Platform=ARM64 `
 
 ## เรื่อง merge-friendly (ทำทุกข้อ)
 
-- โค้ด Android ใหม่ → `partial *.Android.cs` หรือ `src/SMAPI/Mobile/`
+- โค้ด Android ใหม่ → `partial *.Android.cs` หรือ `src/SMAPI/Android/`
 - แตะไฟล์ upstream → `#if SMAPI_FOR_ANDROID` + comment `// Android:` + diff สั้น
 - ห้าม reformat/ย้าย using ในไฟล์ upstream
 - ก่อน commit: `git diff <upstream-tag> -- <file>` และ `git merge-tree --write-tree --name-only HEAD <tag>`

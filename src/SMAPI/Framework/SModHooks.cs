@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Enums;
 using StardewModdingAPI.Internal;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android.Threading;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Menus;
@@ -57,7 +57,7 @@ internal class SModHooks : DelegatingModHooks
         this.OnRenderedStep = onRenderedStep;
 
 #if SMAPI_FOR_ANDROID
-        AndroidSModHooks.Init();
+        AsyncTaskDispatcher.Initialize();
 #endif
     }
 
@@ -72,7 +72,7 @@ internal class SModHooks : DelegatingModHooks
     public override Task StartTask(Task task, string id)
     {
 #if SMAPI_FOR_ANDROID
-        return AndroidSModHooks.StartTaskBackground(task, id);
+        return AsyncTaskDispatcher.RunInBackground(task, id);
 #else
         this.Monitor.Log($"Synchronizing '{id}' task...");
         task.RunSynchronously();

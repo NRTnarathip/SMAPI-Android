@@ -6,7 +6,10 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using Microsoft.VisualBasic;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android;
+using StardewModdingAPI.Android.Logging;
+using StardewModdingAPI.Android.Platform;
+using StardewModdingAPI.Android.Threading;
 using StardewModdingAPI.Framework;
 using StardewModdingAPI.Toolkit.Serialization.Models;
 using StardewModdingAPI.Toolkit.Utilities;
@@ -35,8 +38,8 @@ internal class Program
     public static void Main(string[] args)
     {
 #if SMAPI_FOR_ANDROID
-        AndroidPatcher.Setup();
-        AndroidMainThread.Init(args);
+        AndroidBootstrap.Initialize();
+        MainThreadDispatcher.Initialize();
 #endif
         Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture; // per StardewValley.Program.Main
 #if !SMAPI_FOR_ANDROID
@@ -267,7 +270,7 @@ internal class Program
         modsPath = Path.Combine(EarlyConstants.ExternalFilesDir, "Mods");
         SCore core = new(modsPath, writeToConsole, developerMode);
         //before run game you should apply Harmony Patch
-        AndroidPatcher.OnBeforeSCoreRun();
+        AndroidBootstrap.PatchGame();
         core.RunInteractively();
 #endif
     }
@@ -279,8 +282,8 @@ internal class Program
     {
 
 #if SMAPI_FOR_ANDROID
-        AndroidLogger.Log("PrintErrorAndExit: msg: " + message);
-        AndroidLogger.Log("technicalMsg: " + technicalMessage);
+        AndroidLog.Write("PrintErrorAndExit: msg: " + message);
+        AndroidLog.Write("technicalMsg: " + technicalMessage);
         return;
 #endif
 
@@ -305,8 +308,8 @@ internal class Program
     private static void PressAnyKeyToExit(bool showMessage)
     {
 #if SMAPI_FOR_ANDROID
-        AndroidLogger.Log("PressAnyKeyToExit: Game has ended. Press any key to exit.");
-        SMAPIActivityTool.ExitGame();
+        AndroidLog.Write("PressAnyKeyToExit: Game has ended. Press any key to exit.");
+        GameActivity.FinishGame();
         return;
 #endif
 

@@ -1,12 +1,14 @@
+> **Note (2026-12-14):** ชื่อคลาสในเอกสารนี้เป็นชื่อเดิมก่อน refactor; mapping: `CustomAudioCueModificationManager` → `AndroidAudioCueManager`, `SoundEffectVorbis` → `VorbisSoundEffect`, `AndroidSModHooks` → `AsyncTaskDispatcher`.
+
 # Android — Audio cue loading (optimize startup)
 
 อัปเดต: 2026-12-05
 Branch: `sync/4.5.2` (fork อยู่บน SMAPI 4.5.2)
-ไฟล์ที่เกี่ยวข้อง: `src/SMAPI/Mobile/Audio/CustomAudioCueModificationManager.cs`,
-`src/SMAPI/Mobile/Audio/SoundEffectVorbis.cs`, `src/SMAPI/Mobile/AndroidSModHooks.cs`
+ไฟล์ที่เกี่ยวข้อง: `src/SMAPI/Android/Audio/AndroidAudioCueManager.cs`,
+`src/SMAPI/Android/Audio/VorbisSoundEffect.cs`, `src/SMAPI/Android/Threading/AsyncTaskDispatcher.cs`
 
 เอกสารนี้บันทึกว่า **ทำไม cue modification ตอน startup ถึงช้า** และ **แก้อย่างไร**
-อ่านก่อนแก้โค้ดใน `Mobile/Audio/` เพื่อไม่ให้ revert กลับไป decode บน main thread
+อ่านก่อนแก้โค้ดใน `Android/Audio/` เพื่อไม่ให้ revert กลับไป decode บน main thread
 
 ---
 
@@ -241,7 +243,7 @@ Spring = new RtapSpring(buffer, rtapFormat, sampleRate, blockAlignment);
 - [ ] log ไม่มี error ใหม่ และเกมขึ้น title screen
 - [ ] เปิด SVE (มี cue เยอะ) เพื่อทดสอบเคสจริง
 - [ ] `git merge-tree --write-tree --name-only HEAD <upstream-tag>` ไม่มี conflict
-  (ไฟล์ทั้งหมดอยู่ใน `src/SMAPI/Mobile/` ซึ่ง upstream ไม่มี)
+  (ไฟล์ทั้งหมดอยู่ใน `src/SMAPI/Android/` ซึ่ง upstream ไม่มี; ชื่อเดิม `Mobile/` → ใหม่ `Android/`)
 
 ---
 

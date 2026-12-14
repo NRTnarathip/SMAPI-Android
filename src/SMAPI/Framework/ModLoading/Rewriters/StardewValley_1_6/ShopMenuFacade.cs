@@ -4,12 +4,12 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Framework.ModLoading.Framework;
-using StardewModdingAPI.Mobile.Facade;
+using StardewModdingAPI.Android.Facades;
 using StardewValley;
 using StardewValley.GameData.Shops;
 using StardewValley.Menus;
 using StardewValley.Objects;
-using ShopTabClickableTextureComponent = StardewModdingAPI.Mobile.Facade.ShopTabClickableTextureComponentFacade;
+using ShopTabClickableTextureComponent = StardewModdingAPI.Android.Facades.ShopTabClickableTextureComponentFacade;
 
 namespace StardewModdingAPI.Framework.ModLoading.Rewriters.StardewValley_1_6;
 

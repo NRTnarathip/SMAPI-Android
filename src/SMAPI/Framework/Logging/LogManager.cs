@@ -13,7 +13,9 @@ using StardewModdingAPI.Framework.Models;
 using StardewModdingAPI.Framework.ModLoading;
 using StardewModdingAPI.Internal;
 using StardewModdingAPI.Internal.ConsoleWriting;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android;
+using StardewModdingAPI.Android.Input;
+using StardewModdingAPI.Android.Platform;
 using StardewModdingAPI.Toolkit.Framework.ModData;
 using StardewModdingAPI.Toolkit.Utilities;
 using StardewValley;
@@ -131,8 +133,8 @@ internal class LogManager : IDisposable
             .Add(new HarmonySummaryCommand(), this.Monitor)
 #if SMAPI_FOR_ANDROID
             // Android: test commands to stream an .ogg through the custom vorbis pipeline.
-            .Add(new StardewModdingAPI.Mobile.Commands.PlayOggCommand(), this.Monitor)
-            .Add(new StardewModdingAPI.Mobile.Commands.StopOggCommand(), this.Monitor)
+            .Add(new StardewModdingAPI.Android.Commands.PlayOggCommand(), this.Monitor)
+            .Add(new StardewModdingAPI.Android.Commands.StopOggCommand(), this.Monitor)
 #endif
             .Add(new ReloadI18nCommand(reloadTranslations), this.Monitor);
 
@@ -143,7 +145,7 @@ internal class LogManager : IDisposable
             {
                 // get input
 #if SMAPI_FOR_ANDROID
-                string? input = MobileConsoleTool.ReadLine();
+                string? input = ConsoleCommandQueue.TakeNext();
 #else
                 string? input = Console.ReadLine();
 #endif
@@ -174,7 +176,7 @@ internal class LogManager : IDisposable
     public void PressAnyKeyToExit(bool showMessage)
     {
 #if SMAPI_FOR_ANDROID
-        SMAPIActivityTool.ExitGame();
+        GameActivity.FinishGame();
         return;
 #endif
 
@@ -264,12 +266,12 @@ internal class LogManager : IDisposable
         // log platform
 #if SMAPI_FOR_ANDROID
         {
-            var smapiBuild = SMAPIAndroidBuild.BuildCode;
+            var smapiBuild = AndroidBuildInfo.BuildCode;
             this.Monitor.Log($"SMAPI v{Constants.ApiVersionForAndroid} - {smapiBuild}" +
                 $" with Stardew Valley {Game1.GetVersionString()}" +
                 $" on {EnvironmentUtility.GetFriendlyPlatformName(Constants.Platform)}", LogLevel.Info);
-            var launcherBuild = LauncherAppInfo.CurrentBuild;
-            var launcherVersion = LauncherAppInfo.CurrentVersion;
+            var launcherBuild = LauncherInfo.CurrentBuild;
+            var launcherVersion = LauncherInfo.CurrentVersion;
             this.Monitor.Log($"Launcher v{launcherVersion} - {launcherBuild}", LogLevel.Info);
         }
 #else

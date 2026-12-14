@@ -28,7 +28,7 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 | Toolkit | `src/SMAPI.Toolkit/` |
 | Shared internal | `src/SMAPI.Internal/` |
 | Reference assemblies | `src/ReferenceAssemblies/` — `MonoMod/` pin ใน git, `Game/` เป็น fallback (gitignore) |
-| Android-only code | `src/SMAPI/Mobile/` +ไฟล์ `*.Android.cs` |
+| Android-only code | `src/SMAPI/Android/` +ไฟล์ `*.Android.cs` |
 | Packer (สร้าง zip) | `src/PackSMAPIZip/` |
 | Solution หลัก | `src/SMAPI-Android.slnx` |
 | Build output | `src/SMAPI/bin/Arm64/Android Release/` |
@@ -45,7 +45,7 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 อัปเดตทับได้ง่าย ถ้าโค้ดที่เขียนทำให้ merge ยากขึ้น ให้ถือว่ายังไม่เสร็จ
 
 1. **สร้างไฟล์ใหม่ก่อนแก้ไฟล์ upstream**
-   - ฟีเจอร์/override ใหม่ → `partial class` ใน `*.Android.cs` หรือ helper ใน `src/SMAPI/Mobile/`
+   - ฟีเจอร์/override ใหม่ → `partial class` ใน `*.Android.cs` หรือ helper ใน `src/SMAPI/Android/`
    - เพิ่ม member ใหม่ใน `partial` ไม่ต้องแตะไฟล์ upstream เลย
 2. **ถ้าจำเป็นต้องแตะไฟล์ upstream จริง ๆ**
    - ครอบด้วย `#if SMAPI_FOR_ANDROID` ให้เล็กที่สุด
@@ -243,7 +243,7 @@ stop_ogg                               # หยุดเสียงที่ pl
 
 `play_ogg` รับได้ทั้ง absolute path หรือ Id ของ cue ที่มอดลงทะเบียน (เช่น Ridgeside/SVE)
 และจะหยุดเพลง title ก่อนเพื่อให้ได้ยินชัด — คลาสกลางอยู่ที่
-`src/SMAPI/Mobile/Audio/OggPlaybackSession.cs`
+`src/SMAPI/Android/Audio/OggPlaybackSession.cs`
 
 **ADB bridge** — ส่งคำสั่ง SMAPI เข้าเกมที่รันอยู่จาก shell โดยไม่ต้องพิมพ์ในเกม:
 
@@ -355,6 +355,6 @@ git merge <version>         # เช่น 4.5.2
 - `../SMAPI-Android-Launcher/Launcher/AGENTS.md` — build/install/ตรวจ UI launcher
 - `../SMAPI-Android-Launcher/Launcher/docs/adb-command-bridge.md` — Adb Bridge commands ทั้งหมด
 - `../SMAPI-Android-Launcher/Launcher/docs/building.md` — build prerequisites, assembly store
-- `docs/android-mobile-audit.md` — backlog/audit ของ `src/SMAPI/Mobile/*` (P0/P1/P2 + test plan)
+- `docs/android-mobile-audit.md` — backlog/audit ของ `src/SMAPI/Android/*` (P0/P1/P2 + test plan)
 - `docs/android-audio-cue-loading.md` — ทำไม audio cue startup เคยช้า + วิธี optimize (decode off main thread)
 - `docs/release-notes.md` — upstream changes; `docs/technical/smapi.md` — build/technical docs

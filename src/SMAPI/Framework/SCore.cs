@@ -58,7 +58,9 @@ using MiniMonoModHotfix = MonoMod.Utils.MiniMonoModHotfix;
 using PathUtilities = StardewModdingAPI.Toolkit.Utilities.PathUtilities;
 using System.Security.Cryptography;
 using StardewValley.Characters;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android.Loading;
+using StardewModdingAPI.Android.Platform;
+using StardewModdingAPI.Android.Threading;
 using Android.Views;
 using Android.App;
 using HarmonyLib;
@@ -329,7 +331,7 @@ internal partial class SCore : IDisposable
 #if SMAPI_FOR_ANDROID
         try
         {
-            var activity = SMAPIActivityTool.MainActivity;
+            var activity = GameActivity.Current;
             var gameView = GameRunner.instance.Services.GetService<View>();
             activity.SetContentView(gameView);
 
@@ -499,8 +501,8 @@ internal partial class SCore : IDisposable
 
 #if SMAPI_FOR_ANDROID
         Console.WriteLine("start loading mods in background thread");
-        AndroidModLoaderManager.CurrentStatus = AndroidModLoaderManager.LoadStatus.Starting;
-        AndroidModLoaderManager.StartLoggerToScreen();
+        ModLoadCoordinator.State = ModLoadCoordinator.ModLoadState.Starting;
+        ModLoadCoordinator.ShowLogOverlay();
         Task.Run(() =>
 #endif
         // load mods
@@ -569,7 +571,7 @@ internal partial class SCore : IDisposable
                 new GenericModConfigMenuIntegration(this.Monitor, this.Translator, () => this.Settings, this.ReloadSettings).Register(this.ModRegistry);
 
 #if SMAPI_FOR_ANDROID
-            AndroidModLoaderManager.CurrentStatus = AndroidModLoaderManager.LoadStatus.LoadedAndNeedToConfirm;
+            ModLoadCoordinator.State = ModLoadCoordinator.ModLoadState.AwaitingConfirmation;
 #endif
         }
 
@@ -625,8 +627,8 @@ internal partial class SCore : IDisposable
     {
         try
         {
-            AndroidGameLoopManager.UpdateFrame_OnGameUpdating(gameTime);
-            if (AndroidGameLoopManager.IsSkipOriginalGameUpdating)
+            GameUpdateDispatcher.Update(gameTime);
+            if (GameUpdateDispatcher.SkipGameUpdate)
             {
                 //var frames = new StackTrace().GetFrames();
                 //foreach (var f in frames)
@@ -803,7 +805,7 @@ internal partial class SCore : IDisposable
             // Android: run the save loader one step per frame instead of blocking the update thread.
             if (Game1.currentLoader != null)
             {
-                AndroidSaveLoaderManager.StartLoader();
+                SaveLoadCoordinator.Begin();
                 return;
             }
 #else
@@ -2104,7 +2106,7 @@ internal partial class SCore : IDisposable
                 try
                 {
 #if SMAPI_FOR_ANDROID
-                    AndroidModLoaderManager.TryStartModEntry(mod);
+                    ModLoadCoordinator.StartModEntry(mod);
 #else
                     mod.Entry(mod.Helper);
 #endif

@@ -10,7 +10,7 @@ using StardewModdingAPI.Framework.Exceptions;
 using StardewModdingAPI.Framework.ModLoading.Framework;
 using StardewModdingAPI.Framework.ModLoading.Symbols;
 using StardewModdingAPI.Metadata;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android.ModFixes;
 using StardewModdingAPI.Toolkit.Framework.ModData;
 using StardewModdingAPI.Toolkit.Utilities;
 
@@ -162,7 +162,7 @@ internal class AssemblyLoader : IDisposable
 #if SMAPI_FOR_ANDROID
             if (mod.Warnings != ModWarning.BrokenCodeLoaded)
             {
-                AndroidModFixManager.Instance.TryRewriteMod(assembly, out bool hasRewriteMod, out var err);
+                ModFixRegistry.Instance.TryRewriteAssembly(assembly, out bool hasRewriteMod, out var err);
                 if (err != null)
                 {
                     mod.SetWarning(ModWarning.BrokenCodeLoaded);

@@ -1,0 +1,101 @@
+using System;
+using HarmonyLib;
+using StardewModdingAPI.Android.Backup;
+using StardewModdingAPI.Android.Logging;
+using StardewModdingAPI.Android.ModFixes;
+using StardewModdingAPI.Android.Rewriters;
+using StardewModdingAPI.Android.UI;
+using StardewModdingAPI.Framework;
+using StardewModdingAPI.Internal;
+using StardewValley.Menus;
+
+namespace StardewModdingAPI.Android;
+
+/// <summary>Applies every Android-only patch and starts the Android-specific services.</summary>
+[HarmonyPatch]
+internal static class AndroidBootstrap
+{
+    /// <summary>The Harmony instance that owns SMAPI's Android patches.</summary>
+    public static Harmony? HarmonyInstance { get; private set; }
+
+    /// <summary>Prepare logging, overlays, and the ADB bridge before the game starts.</summary>
+    internal static void Initialize()
+    {
+        AndroidLog.Write("===========================");
+        AndroidLog.Write("===========================");
+        AndroidLog.Write("On AndroidBootstrap.Initialize()");
+
+        try
+        {
+            if (AndroidLog.IsAdbEnabled)
+                Log.enabled = true;
+
+            HarmonyInstance = new Harmony(nameof(AndroidBootstrap));
+            VersionOverlay.Initialize();
+            // Android: let the ADB shell push SMAPI console commands into the running game.
+            Adb.AdbCommandBridge.Initialize();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error on AndroidBootstrap.Initialize()");
+            AndroidLog.Write(ex);
+            throw;
+        }
+    }
+
+    /// <summary>Apply all Harmony attributes declared in this assembly.</summary>
+    private static void ApplyAttributePatches()
+    {
+        var monitor = SCore.Instance.SMAPIMonitor;
+        monitor.Log("On ApplyHarmonyPatchAll()..");
+        try
+        {
+            HarmonyInstance!.PatchAll();
+            monitor.Log("Done harmony.PatchAll()");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            monitor.Log(ex.GetLogSummary(), LogLevel.Error);
+            throw;
+        }
+    }
+
+    /// <summary>Register every per-mod fix before the game starts.</summary>
+    private static void RegisterModFixes()
+    {
+        var registry = ModFixRegistry.Initialize();
+        FarmTypeManagerFix.Initialize(registry);
+        SpaceCoreFix.Initialize(registry);
+        StardewValleyExpandedFix.Initialize(registry);
+        GenericModConfigMenuFix.Initialize(registry);
+        UnlockableBundlesFix.Initialize(registry);
+        FashionSenseFix.Initialize(registry);
+        SaveBackupDisableFix.Initialize(registry);
+        QuickSaveMenuIntegration.Initialize(registry);
+    }
+
+    /// <summary>Start the services and patches that must exist before <see cref="SCore"/> runs.</summary>
+    internal static void PatchGame()
+    {
+        new SaveBackupService().Run();
+
+        RegisterModFixes();
+        ApplyAttributePatches();
+        VectorTypeConverters.Register();
+        FarmChooserPatcher.Register(HarmonyInstance!);
+        LetterViewerMenuPatcher.Register(HarmonyInstance!);
+    }
+
+    /// <summary>Skip the game's emergency-save prompt, which the launcher can't display.</summary>
+    /// <param name="result">Always <c>false</c>, since the check is skipped.</param>
+    /// <returns><c>false</c> to skip the original method.</returns>
+    [HarmonyPatch(typeof(TitleMenu), nameof(TitleMenu.checkForAndLoadEmergencySave))]
+    [HarmonyPrefix]
+    private static bool SkipEmergencySavePrompt(ref bool __result)
+    {
+        TitleMenu.PromptedEmergencySave = true;
+        __result = false;
+        return false;
+    }
+}

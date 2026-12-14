@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using StardewModdingAPI.Mobile;
+using StardewModdingAPI.Android.Logging;
 using StardewModdingAPI.Framework.Logging;
 using StardewModdingAPI.Internal.ConsoleWriting;
 
@@ -142,7 +142,7 @@ internal partial class Monitor : IMonitor
             if (this.WriteToConsole)
                 Console.WriteLine();
             this.LogFile.WriteLine("");
-            AndroidLogger.Log("");
+            AndroidLog.Write("");
         }
     }
 
@@ -162,7 +162,7 @@ internal partial class Monitor : IMonitor
             // user input already appears in the console, so just need to write to file
             string prefix = this.GenerateMessagePrefix(this.Source, (ConsoleLogLevel)LogLevel.Info);
             this.LogFile.WriteLine($"{prefix} $>{input}");
-            AndroidLogger.Log($"{prefix} $>{input}");
+            AndroidLog.Write($"{prefix} $>{input}");
         }
     }
 
@@ -190,7 +190,7 @@ internal partial class Monitor : IMonitor
             // write to log file
             this.LogFile.WriteLine(fullMessage);
 #if SMAPI_FOR_ANDROID
-            AndroidLogger.Log(fullMessage);
+            AndroidLog.Write(fullMessage);
             lock (Monitor.AndroidLogLock)
             {
                 Monitor.AndroidLogCallback?.Invoke(level, fullMessage);

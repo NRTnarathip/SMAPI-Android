@@ -14,9 +14,9 @@ using StardewModdingAPI.Framework.ModLoading.Finders;
 using StardewModdingAPI.Framework.ModLoading.Rewriters;
 using StardewModdingAPI.Framework.ModLoading.Rewriters.StardewValley_1_5;
 using StardewModdingAPI.Framework.ModLoading.Rewriters.StardewValley_1_6;
-using StardewModdingAPI.Mobile;
-using StardewModdingAPI.Mobile.Facade;
-using StardewModdingAPI.Mobile.Mods;
+using StardewModdingAPI.Android.Rewriters;
+using StardewModdingAPI.Android.Audio;
+using StardewModdingAPI.Android.Facades;
 using StardewValley;
 using StardewValley.Audio;
 using StardewValley.BellsAndWhistles;
@@ -285,7 +285,7 @@ internal class InstructionMetadata
                 //Map Method For Android Only
                 .MapFacade<GameMenu, GameMenuFacade>()
                 .MapFacade<MenuWithInventory, MenuWithInventoryFacade>()
-                .MapFacade<IClickableMenu, IClickableMenuFacadeAndroid>()
+                .MapFacade<IClickableMenu, ClickableMenuFacade>()
                 .MapFacade<SaveGame, SaveGameFacade>()
                 .MapFacade<ItemGrabMenu, ItemGrabMenuFacade>()
                 .MapFacade<InventoryPage, InventoryPageFacade>()
@@ -335,68 +335,68 @@ internal class InstructionMetadata
             yield return new ArchitectureAssemblyRewriter();
 
             //rewriter virtual method to static method
-            yield return new MapMethodToStaticMethodRewriter()
-                .Add(typeof(OptionsElement), (method) => method.Name == "draw",
+            yield return new MethodToStaticRewriter()
+                .MapMethod(typeof(OptionsElement), (method) => method.Name == "draw",
                     typeof(OptionsElementRewriter), (method) => method.Name == "draw",
-                        (map) => { map.AddPramToSrc(typeof(IClickableMenu)); })
-                .AddWithMethodFullName(
+                        (map) => { map.AddParameterToSource(typeof(IClickableMenu)); })
+                .MapMethodByFullName(
                     "System.Int32 StardewValley.Audio.IAudioEngine::GetCategoryIndex(System.String)",
-                   StardewAudioMethods.IAudioEngine_GetCategoryIndex_MethodInfo
+                   AudioProxyMethods.GetCategoryIndexMethod
                 )
-                .AddWithMethodFullName(
+                .MapMethodByFullName(
                     "System.Void StardewValley.ISoundBank::AddCue(Microsoft.Xna.Framework.Audio.CueDefinition)",
-                   StardewAudioMethods.ISoundBank_AddCue_MethodInfo
+                   AudioProxyMethods.AddCueMethod
                 )
                 //ICue Volume Property
-                .AddWithMethodFullName(
-                    StardewAudioMethods.get_Volume_FullName,
-                    StardewAudioMethods.ICue_get_Volume_MethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.VolumeGetterFullName,
+                    AudioProxyMethods.VolumeGetterMethod
                 )
-                .AddWithMethodFullName(
-                    StardewAudioMethods.set_Volume_FullName,
-                    StardewAudioMethods.ICue_set_Volume_MethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.VolumeSetterFullName,
+                    AudioProxyMethods.VolumeSetterMethod
                 )
                 //ICue Pitch Property
-                .AddWithMethodFullName(
-                    StardewAudioMethods.get_Pitch_FullName,
-                    StardewAudioMethods.Get_Pitch_ProxyMethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.PitchGetterFullName,
+                    AudioProxyMethods.PitchGetterMethod
                 )
-                .AddWithMethodFullName(
-                    StardewAudioMethods.set_Pitch_FullName,
-                    StardewAudioMethods.Set_Pitch_ProxyMethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.PitchSetterFullName,
+                    AudioProxyMethods.PitchSetterMethod
                 )
-                .AddWithMethodFullName(
-                    StardewAudioMethods.get_IsPitchBeingControlledByRPC_FullName,
-                    StardewAudioMethods.Get_IsPitchBeingControlledByRPC_MethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.PitchControlledByRpcGetterFullName,
+                    AudioProxyMethods.PitchControlledByRpcGetterMethod
                 )
-                .AddWithMethodFullName(
-                    StardewAudioMethods.ISoundBank_Exists_MethodFullName,
-                    StardewAudioMethods.ISoundBank_Exists_MethodInfo
+                .MapMethodByFullName(
+                    AudioProxyMethods.ExistsFullName,
+                    AudioProxyMethods.ExistsMethod
                 )
 
-                .AddWithTypeFullName(
+                .MapType(
                     "Force.DeepCloner.DeepClonerExtensions",
-                    DeepClonerRewriter.OnRewriterIL
+                    DeepCloneRewriter.RewriteDeepClone
                 )
-                .AddWithTypeFullName(
+                .MapType(
                     typeof(GameWindow).FullName,
-                    GameWindowRewriter.OnRewriteIL
+                    GameWindowRewriter.RewriteKeyDownEvents
                 )
-                .AddWithTypeFullName(
+                .MapType(
                     "StardewValley.KeyboardInput",
-                    KeyboardInputRewriter.OnRewriteIL
+                    KeyboardInputRewriter.RewriteKeyDownEvents
                 )
-                .AddWithMethodFullName(
+                .MapMethodByFullName(
                     "System.Void StardewValley.KeyEventHandler::.ctor(System.Object,System.IntPtr)",
-                    AccessTools.Method(typeof(KeyEventHandlerRewriter), nameof(KeyEventHandlerRewriter.Ctor))
+                    AccessTools.Method(typeof(KeyEventHandlerStub), nameof(KeyEventHandlerStub.ConstructorStub))
                 )
-                .AddWithMethodFullName(
-                    LetterViewerMenuRewriter.OnPageChange_FullName,
-                    LetterViewerMenuRewriter.OnPageChangeProxy_MethodInfo
+                .MapMethodByFullName(
+                    LetterViewerMenuPatcher.OnPageChangeFullMethodName,
+                    LetterViewerMenuPatcher.SkipPageChangeMethod
                 )
-                .AddWithTypeFullName(
+                .MapType(
                    typeof(Texture2D).FullName,
-                   Texture2DRewriter.RewriterCallback
+                   TextureDataRewriter.RewriteGetData
                 );
         }
 
