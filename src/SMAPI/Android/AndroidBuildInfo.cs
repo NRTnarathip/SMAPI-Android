@@ -4,5 +4,5 @@ namespace StardewModdingAPI.Android;
 public static class AndroidBuildInfo
 {
     /// <summary>The Unix timestamp of this build, used to detect a newer SMAPI build.</summary>
-    public const string BuildCode = ThisAssembly.Constants.AndroidBuildInfo.BuildCode;
+    public const string BuildCode = GeneratedAndroidBuildInfo.BuildCode;
 }
