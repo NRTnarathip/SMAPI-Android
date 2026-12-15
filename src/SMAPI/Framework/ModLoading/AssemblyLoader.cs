@@ -147,7 +147,13 @@ internal partial class AssemblyLoader : IDisposable
                 continue;
 
             // rewrite assembly
+#if SMAPI_FOR_ANDROID
+            bool preRewritten = ModFixRegistry.Instance.TryPreRewriteAssembly(assembly); // Android: restore API refs before compatibility checks
+#endif
             bool changed = this.RewriteAssembly(mod, assembly.Definition, loggedMessages, logPrefix: "      ");
+#if SMAPI_FOR_ANDROID
+            changed |= preRewritten; // Android: keep the pre-rewritten assembly
+#endif
 
             // detect broken assembly reference
             foreach (AssemblyNameReference reference in assembly.Definition.MainModule.AssemblyReferences)

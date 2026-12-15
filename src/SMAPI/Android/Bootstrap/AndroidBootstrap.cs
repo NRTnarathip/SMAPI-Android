@@ -78,6 +78,7 @@ internal static class AndroidBootstrap
         FashionSenseFix.Initialize(registry);
         SaveBackupDisableFix.Initialize(registry);
         QuickSaveMenuIntegration.Initialize(registry);
+        VirtualKeyboardFix.Initialize(registry);
     }
 
     /// <summary>Start the services and patches that must exist before <see cref="SCore"/> runs.</summary>

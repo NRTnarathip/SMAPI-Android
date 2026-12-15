@@ -31,6 +31,7 @@ internal sealed class ModFixRegistry
     }
 
     private readonly Dictionary<string, AssemblyLoadCallbacks> assemblyLoadCallbacks = new();
+    private readonly Dictionary<string, Func<AssemblyDefinition, bool>> assemblyPreRewriters = new();
     private readonly Dictionary<string, Action<AssemblyDefinition>> assemblyRewriteCallbacks = new();
     private readonly Dictionary<string, PostEntryDelegate> postEntryCallbacks = new();
 
@@ -94,6 +95,40 @@ internal sealed class ModFixRegistry
     internal void RegisterAssemblyRewriter(string assemblyName, Action<AssemblyDefinition> callback)
     {
         this.assemblyRewriteCallbacks.TryAdd(assemblyName, callback);
+    }
+
+    /// <summary>Register a Cecil rewrite that runs before the assembly's compatibility checks.</summary>
+    /// <param name="assemblyFileName">The mod's DLL file name, e.g. <c>VirtualKeyboard.dll</c>.</param>
+    /// <param name="callback">The rewrite to apply; returns whether the assembly was changed.</param>
+    internal void RegisterPreRewriter(string assemblyFileName, Func<AssemblyDefinition, bool> callback)
+    {
+        this.assemblyPreRewriters[assemblyFileName] = callback;
+    }
+
+    /// <summary>Apply any registered pre-rewrite before the mod assembly's compatibility checks, so restored references aren't flagged as broken.</summary>
+    /// <param name="assembly">The parsed mod assembly.</param>
+    /// <returns>Whether the assembly was changed.</returns>
+    internal bool TryPreRewriteAssembly(AssemblyParseResult assembly)
+    {
+        string fileName = assembly.File.Name;
+        if (!this.assemblyPreRewriters.TryGetValue(fileName, out var callback))
+            return false;
+
+        this.assemblyPreRewriters.Remove(fileName);
+
+        try
+        {
+            if (!callback(assembly.Definition))
+                return false;
+
+            this.Monitor.Log($"Restored old mobile API references in {fileName}.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            this.Monitor.Log(ex.ToString(), LogLevel.Error);
+            return false;
+        }
     }
 
     /// <summary>Apply any registered Cecil rewrite before the mod assembly is loaded.</summary>
