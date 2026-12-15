@@ -38,9 +38,6 @@ src/SMAPI.Web/Properties/ServiceDependencies
 # macOS
 .DS_Store
 
-# game reference assemblies (copied from the game install, never committed)
-src/ReferenceAssemblies/Game/
-
 # Android
 src/SMAPI.Tests
 src/SMAPI.ModBuildConfig
@@ -51,6 +48,7 @@ src/SMAPI.Mods.SaveBackup
 
 # local agent/tooling state
 /.zcode/
+/tmp/
 
 # packed SMAPI zips from PackSMAPIZip
 /Artifacts/
