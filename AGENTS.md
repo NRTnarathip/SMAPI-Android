@@ -13,7 +13,7 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 - ต้อง build ด้วย config **`Android`** (define `SMAPI_FOR_ANDROID`; config `Debug`/`Release` เปล่า ๆ เป็น desktop build)
 - `Android` build ใช้ `-p:BuildType=Release|Debug` แยกที่ไป (default `Debug`) — โค้ดเกมเหมือนกัน ต่างแค่
   `AndroidBuildInfo.BuildType` ที่ packer ใช้ตั้งชื่อ zip (`Release` = Nexus, `Debug` = ทดสอบ)
-- อย่าแตะ `src/MonoMod/`, `build/0Harmony.dll`, `SharedLibs` ของ launcher — เป็น binary ที่ pin ไว้
+- อย่าแตะ `src/MonoMod/`, `SharedLibs` ของ launcher — เป็น binary ที่ pin ไว้
 - อย่าใช้ Visual Studio debug / hot reload / `dotnet watch` กับงานนี้
 - ห้าม commit/push เว้นแต่ผู้ใช้สั่ง
 - ห้ามลบ/ล้างข้อมูลบนเครื่อง (`pm clear`, `rm -rf Mods`, `rm -rf Saves`) เว้นแต่สั่งชัดเจน
