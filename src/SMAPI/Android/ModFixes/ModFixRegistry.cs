@@ -31,7 +31,7 @@ internal sealed class ModFixRegistry
     }
 
     private readonly Dictionary<string, AssemblyLoadCallbacks> assemblyLoadCallbacks = new();
-    private readonly Dictionary<string, Func<AssemblyDefinition, bool>> assemblyPreRewriters = new();
+    private readonly Dictionary<string, Func<AssemblyDefinition, IModMetadata, bool>> assemblyPreRewriters = new();
     private readonly Dictionary<string, Action<AssemblyDefinition>> assemblyRewriteCallbacks = new();
     private readonly Dictionary<string, PostEntryDelegate> postEntryCallbacks = new();
 
@@ -99,16 +99,17 @@ internal sealed class ModFixRegistry
 
     /// <summary>Register a Cecil rewrite that runs before the assembly's compatibility checks.</summary>
     /// <param name="assemblyFileName">The mod's DLL file name, e.g. <c>VirtualKeyboard.dll</c>.</param>
-    /// <param name="callback">The rewrite to apply; returns whether the assembly was changed.</param>
-    internal void RegisterPreRewriter(string assemblyFileName, Func<AssemblyDefinition, bool> callback)
+    /// <param name="callback">The rewrite to apply; receives the parsed mod assembly and its mod metadata, and returns whether the assembly was changed.</param>
+    internal void RegisterPreRewriter(string assemblyFileName, Func<AssemblyDefinition, IModMetadata, bool> callback)
     {
         this.assemblyPreRewriters[assemblyFileName] = callback;
     }
 
     /// <summary>Apply any registered pre-rewrite before the mod assembly's compatibility checks, so restored references aren't flagged as broken.</summary>
     /// <param name="assembly">The parsed mod assembly.</param>
+    /// <param name="mod">The mod metadata, including its manifest version.</param>
     /// <returns>Whether the assembly was changed.</returns>
-    internal bool TryPreRewriteAssembly(AssemblyParseResult assembly)
+    internal bool TryPreRewriteAssembly(AssemblyParseResult assembly, IModMetadata mod)
     {
         string fileName = assembly.File.Name;
         if (!this.assemblyPreRewriters.TryGetValue(fileName, out var callback))
@@ -118,7 +119,7 @@ internal sealed class ModFixRegistry
 
         try
         {
-            if (!callback(assembly.Definition))
+            if (!callback(assembly.Definition, mod))
                 return false;
 
             this.Monitor.Log($"Restored old mobile API references in {fileName}.");

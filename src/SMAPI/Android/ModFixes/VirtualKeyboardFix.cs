@@ -3,6 +3,7 @@ using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using StardewModdingAPI.Android.Input;
+using StardewModdingAPI.Framework;
 
 namespace StardewModdingAPI.Android.ModFixes;
 
@@ -10,13 +11,16 @@ namespace StardewModdingAPI.Android.ModFixes;
 /// <remarks>
 /// The <c>Mobile*Tool</c> types were renamed when the mobile runtime moved into <see cref="StardewModdingAPI.Android"/>.
 /// Their references no longer resolve, so SMAPI would flag the mod as broken code and skip it. Map them onto the
-/// current input bridges before the compatibility checks run. Virtual Keyboard versions after 2.0.3 call the
-/// <c>Android.Input</c> bridges (or reflection) instead, so these references only exist in older assemblies.
+/// current input bridges before the compatibility checks run. This fix is only applied to Virtual Keyboard 2.0.3 and
+/// earlier; later versions call the <c>Android.Input</c> bridges (or reflection) directly, so they must be loaded as-is.
 /// </remarks>
 internal static class VirtualKeyboardFix
 {
     /// <summary>The mod's assembly file name.</summary>
     private const string AssemblyFileName = "VirtualKeyboard.dll";
+
+    /// <summary>The newest mod version that still uses the removed <c>Mobile*Tool</c> API.</summary>
+    private static readonly ISemanticVersion MaxFixedVersion = new SemanticVersion(2, 0, 3);
 
     /// <summary>The removed members mapped to their current replacement.</summary>
     private static readonly Dictionary<string, MethodInfo> MemberMap = new()
@@ -36,11 +40,16 @@ internal static class VirtualKeyboardFix
         registry.RegisterPreRewriter(AssemblyFileName, Rewrite);
     }
 
-    /// <summary>Rewrite references to the removed mobile helpers.</summary>
+    /// <summary>Rewrite references to the removed mobile helpers for supported mod versions.</summary>
     /// <param name="assembly">The mod assembly to rewrite.</param>
+    /// <param name="mod">The mod metadata, including its manifest version.</param>
     /// <returns>Whether any reference was rewritten.</returns>
-    private static bool Rewrite(AssemblyDefinition assembly)
+    private static bool Rewrite(AssemblyDefinition assembly, IModMetadata mod)
     {
+        ISemanticVersion? version = mod.Manifest?.Version;
+        if (version == null || version.IsNewerThan(MaxFixedVersion))
+            return false;
+
         bool rewritten = false;
 
         foreach (ModuleDefinition module in assembly.Modules)
