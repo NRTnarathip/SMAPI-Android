@@ -120,7 +120,7 @@ hooks ทั้งหมดอยู่ใน `AssemblyLoader.Android.cs` + `#if
 
 ## คำสั่ง
 
-ใช้ได้ทั้ง console ในเกม และผ่าน ADB bridge (`scripts/smapi-adb.sh`):
+ใช้ได้ทั้ง console ในเกม และผ่าน ADB bridge (`scripts/smapi-adb.ps1`):
 
 ```
 rewrite_cache status      # เปิด/ปิด, จำนวน entry, ขนาด, สรุปผลรอบล่าสุด

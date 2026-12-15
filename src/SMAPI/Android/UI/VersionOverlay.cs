@@ -62,10 +62,9 @@ internal static class VersionOverlay
             lines = new List<string>();
             lineHeight = font.MeasureString("AAA").Y;
 
-            lines.Add($"SMAPI: v{Constants.ApiVersionForAndroid}");
-            lines.Add($"Build: {AndroidBuildInfo.BuildCode}");
+            lines.Add($"SMAPI: v{Constants.ApiVersionForAndroid}-{AndroidBuildInfo.BuildCode}");
             lines.Add($"Game: v{Constants.GameVersion}");
-            lines.Add("Discord: Stardew SMAPI Thailand");
+            lines.Add("Discord: SMAPI Thailand & Global");
             lines.Add("Github: NRTnarathip");
         }
 

@@ -9,7 +9,7 @@
 #   .\scripts\smapi-adb.ps1 stop_ogg
 #   .\scripts\smapi-adb.ps1 clear
 param(
-    [Parameter(Mandatory = $true, ValueFromRemainingArguments = $true)]
+    [Parameter(Position = 0, Mandatory = $true, ValueFromRemainingArguments = $true)]
     [string[]] $Command,
 
     [string] $PackageName = "abc.smapi.gameloader",
