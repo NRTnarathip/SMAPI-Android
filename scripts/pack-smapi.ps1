@@ -27,6 +27,13 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $buildOutputDir = Join-Path $repoRoot 'Artifacts'
 $isRelease = $BuildType -eq 'Release'
 
+# Pack builds are quiet: hide compiler/analyzer/NuGet warnings so only errors and progress show.
+# NoWarn overrides common.targets' NoWarn on the command line, so re-list its entries too.
+$quietBuildArgs = @(
+    '-p:WarningLevel=0'
+    '-p:NoWarn=XA0101%3BCS0436%3BCA1416%3BCS0809%3BNU1701'
+)
+
 function Invoke-BuildStep {
     param(
         [string] $Label,
@@ -54,11 +61,11 @@ try {
     Write-Host '============================================================'
 
     Invoke-BuildStep '1/3 Building SMAPI' {
-        dotnet build (Join-Path $repoRoot 'src\SMAPI\SMAPI.csproj') -c Android -p:Platform=ARM64 -p:BuildType=$BuildType --nologo
+        dotnet build (Join-Path $repoRoot 'src\SMAPI\SMAPI.csproj') -c Android -p:Platform=ARM64 -p:BuildType=$BuildType @quietBuildArgs --nologo
     }
 
     Invoke-BuildStep '2/3 Building PackSMAPIZip' {
-        dotnet build (Join-Path $repoRoot 'src\PackSMAPIZip\PackSMAPIZip.csproj') -c Release --nologo
+        dotnet build (Join-Path $repoRoot 'src\PackSMAPIZip\PackSMAPIZip.csproj') -c Release @quietBuildArgs --nologo
     }
 
     Write-Host ''

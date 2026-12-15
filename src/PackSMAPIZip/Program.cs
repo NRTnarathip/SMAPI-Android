@@ -15,7 +15,8 @@ internal class Program
         var assembly = AssemblyDefinition.ReadAssembly(dllFilePath);
         var constantsType = assembly.MainModule.Types.Single(t => t.FullName == "StardewModdingAPI.EarlyConstants");
         var RawApiVersionForAndroidField = constantsType.Fields.Single(p => p.Name == "RawApiVersionForAndroid");
-        string version = RawApiVersionForAndroidField.Constant as string;
+        string version = RawApiVersionForAndroidField.Constant as string
+            ?? throw new InvalidOperationException("Couldn't read RawApiVersionForAndroid from the SMAPI assembly.");
         return version;
     }
     static async Task<int> Main(string[] args)
@@ -134,9 +135,10 @@ internal class Program
 
         for (int i = 0; i < levelsUp; i++)
         {
-            targetDir = Directory.GetParent(targetDir)?.FullName;
-            if (targetDir == null)
+            string? parentDir = Directory.GetParent(targetDir)?.FullName;
+            if (parentDir == null)
                 throw new InvalidOperationException("limit directory levels up");
+            targetDir = parentDir;
         }
 
         return targetDir;

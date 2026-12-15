@@ -16,16 +16,18 @@ internal class SMAPIAndroidBuildTool
     {
         this.assembly = AssemblyDefinition.ReadAssembly(smapiDllFilePath);
         this.mainModule = this.assembly.MainModule;
-        this.SMAPIAndroidBuild_TypeDef = this.FindType("StardewModdingAPI.Android.AndroidBuildInfo");
+        this.SMAPIAndroidBuild_TypeDef = this.FindType("StardewModdingAPI.Android.AndroidBuildInfo")
+            ?? throw new InvalidOperationException("Couldn't find AndroidBuildInfo in the SMAPI assembly.");
     }
-    private TypeDefinition FindType(string fname)
+    private TypeDefinition? FindType(string fname)
         => this.mainModule.Types.SingleOrDefault(t => t.FullName == fname);
 
     public string GetSMAPIVersion()
     {
         var constantsType = this.mainModule.Types.Single(t => t.FullName == "StardewModdingAPI.EarlyConstants");
         var RawApiVersionForAndroidField = constantsType.Fields.Single(p => p.Name == "RawApiVersionForAndroid");
-        return RawApiVersionForAndroidField.Constant as string;
+        return RawApiVersionForAndroidField.Constant as string
+            ?? throw new InvalidOperationException("Couldn't read RawApiVersionForAndroid from the SMAPI assembly.");
     }
 
     public object ReadConstant(TypeDefinition constantsType, string fieldName)
@@ -36,7 +38,9 @@ internal class SMAPIAndroidBuildTool
 
     public long GetBuildCode()
     {
-        return long.Parse(this.ReadConstant(this.SMAPIAndroidBuild_TypeDef, "BuildCode") as string);
+        string buildCode = this.ReadConstant(this.SMAPIAndroidBuild_TypeDef, "BuildCode") as string
+            ?? throw new InvalidOperationException("BuildCode constant is missing from the SMAPI assembly.");
+        return long.Parse(buildCode);
     }
 
     /// <summary>Get the build type recorded in the assembly: <c>Release</c> or <c>Debug</c>.</summary>

@@ -68,22 +68,22 @@
       <HintPath>$(GamePath)\MonoGame.Framework.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.Backports">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.Backports.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.Backports.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.Core">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.Core.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.Core.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.Iced">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.Iced.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.Iced.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.ILHelpers">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.ILHelpers.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.ILHelpers.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.RuntimeDetour">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.RuntimeDetour.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.RuntimeDetour.dll</HintPath>
     </Reference>
     <Reference Include="MonoMod.Utils">
-      <HintPath>..\ReferenceAssemblies\MonoMod\MonoMod.Utils.dll</HintPath>
+      <HintPath>..\MonoMod\MonoMod.Utils.dll</HintPath>
     </Reference>
     <Reference Include="StardewValley">
       <HintPath>$(GamePath)\StardewValley.dll</HintPath>
