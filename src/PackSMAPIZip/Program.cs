@@ -40,34 +40,16 @@ internal class Program
         return finalName;
     }
 
-    /// <summary>Find the most recent SMAPI build, whether it was built as Release or Debug.</summary>
+    /// <summary>Find the SMAPI build produced by the Android configuration.</summary>
     static string GetSMAPIBinDir()
     {
         string repoRoot = GetParentDirectory(Directory.GetCurrentDirectory(), 4);
-        string[] candidates =
-        [
-            Path.Combine(repoRoot, "SMAPI/bin/Arm64/Android Release"),
-            Path.Combine(repoRoot, "SMAPI/bin/Arm64/Android Debug")
-        ];
+        string dir = Path.Combine(repoRoot, "SMAPI/bin/Arm64/Android");
 
-        string? newestDir = null;
-        long newestBuildCode = long.MinValue;
-        foreach (string dir in candidates)
-        {
-            string dllPath = Path.Combine(dir, StardewModdingAPIFileName);
-            if (!File.Exists(dllPath))
-                continue;
+        if (!File.Exists(Path.Combine(dir, StardewModdingAPIFileName)))
+            throw new FileNotFoundException($"No SMAPI build found in: {dir}. Build src/SMAPI first.");
 
-            long buildCode = new SMAPIAndroidBuildTool(dllPath).GetBuildCode();
-            if (buildCode > newestBuildCode)
-            {
-                newestBuildCode = buildCode;
-                newestDir = dir;
-            }
-        }
-
-        return newestDir ?? throw new FileNotFoundException(
-            $"No SMAPI build found in: {string.Join(", ", candidates)}. Build src/SMAPI first.");
+        return dir;
     }
 
     static async Task StartRunPack(string[] args)
@@ -119,12 +101,7 @@ internal class Program
         string buildCode = $"{buildTool.GetBuildCode()}";
         string buildType = buildTool.GetBuildType();
         Console.WriteLine("build type: " + buildType);
-        outputZipFilePath = outputZipFilePath.Replace(".zip", $"-({buildCode}).zip");
-        if (buildType != "Release")
-        {
-            // unverified test build; keep it distinguishable from official Nexus releases
-            outputZipFilePath = outputZipFilePath.Replace(".zip", $"-{buildType}.zip");
-        }
+        outputZipFilePath = outputZipFilePath.Replace(".zip", $"-({buildCode})-{buildType}.zip");
 
         Console.WriteLine("try pack SMPAI.zip output at " + outputZipFilePath);
         using var zipStream = File.Open(outputZipFilePath, FileMode.Create, FileAccess.ReadWrite);

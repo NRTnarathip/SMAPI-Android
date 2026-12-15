@@ -11,7 +11,7 @@
     AndroidDeployAndPlay target; CLI builds don't (see AutoDeployToDevice).
 
 .PARAMETER Configuration
-    Build configuration that contains the DLL (default: "Android Release").
+    Build configuration that contains the DLL (default: "Android").
 
 .PARAMETER Platform
     Build platform folder (default: ARM64).
@@ -40,7 +40,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $Configuration = "Android Release",
+    [string] $Configuration = "Android",
     [string] $Platform = "ARM64",
     [string] $PackageName = "abc.smapi.gameloader",
     [string] $Adb = "adb",

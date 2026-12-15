@@ -238,7 +238,7 @@ Spring = new RtapSpring(buffer, rtapFormat, sampleRate, blockAlignment);
 
 ## Verification checklist (ก่อน merge/ส่งงาน)
 
-- [ ] build `Android Release` + define `SMAPI_FOR_ANDROID` → 0 errors
+- [ ] build `Android` + define `SMAPI_FOR_ANDROID` → 0 errors
 - [ ] push DLL แล้วเล่นจริง: `Prepare`/`Apply CueModify` ครบทุก entry
 - [ ] log ไม่มี error ใหม่ และเกมขึ้น title screen
 - [ ] เปิด SVE (มี cue เยอะ) เพื่อทดสอบเคสจริง

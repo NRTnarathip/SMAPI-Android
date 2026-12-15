@@ -1,23 +1,22 @@
 <#
 .SYNOPSIS
-    Build SMAPI in the given configuration and pack the zip into Artifacts.
+    Build SMAPI in the Android configuration with the given BuildType and pack the zip into Artifacts.
 
 .DESCRIPTION
     Shared driver behind pack-release.ps1 and pack-debug.ps1. Builds src/SMAPI,
     builds PackSMAPIZip, then runs the packer with BuildOutputDir as its argument
-    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-(<buildCode>).zip).
+    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-(<buildCode>)-<BuildType>.zip).
 
-.PARAMETER Configuration
-    MSBuild configuration to build SMAPI with: 'Android Release' or 'Android Debug'.
+.PARAMETER BuildType
+    Build type recorded in the DLL: 'Release' (official Nexus build) or 'Debug' (test build, default).
 
 .PARAMETER NoPause
     Don't wait for Enter before closing.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
-    [ValidateSet('Android Release', 'Android Debug')]
-    [string] $Configuration,
+    [ValidateSet('Release', 'Debug')]
+    [string] $BuildType = 'Debug',
 
     [switch] $NoPause
 )
@@ -26,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $buildOutputDir = Join-Path $repoRoot 'Artifacts'
-$isRelease = $Configuration -eq 'Android Release'
+$isRelease = $BuildType -eq 'Release'
 
 function Invoke-BuildStep {
     param(
@@ -45,7 +44,7 @@ function Invoke-BuildStep {
 $exitCode = 0
 try {
     Write-Host '============================================================'
-    Write-Host " SMAPI Android - $Configuration build + pack"
+    Write-Host " SMAPI Android - $BuildType build + pack"
     if ($isRelease) {
         Write-Host ' Official build - zip for Nexus'
     }
@@ -55,7 +54,7 @@ try {
     Write-Host '============================================================'
 
     Invoke-BuildStep '1/3 Building SMAPI' {
-        dotnet build (Join-Path $repoRoot 'src\SMAPI\SMAPI.csproj') -c $Configuration -p:Platform=ARM64 --nologo
+        dotnet build (Join-Path $repoRoot 'src\SMAPI\SMAPI.csproj') -c Android -p:Platform=ARM64 -p:BuildType=$BuildType --nologo
     }
 
     Invoke-BuildStep '2/3 Building PackSMAPIZip' {

@@ -16,7 +16,7 @@
     <TieredCompilation>false</TieredCompilation>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>AnyCPU;ARM64</Platforms>
-    <Configurations>Debug;Release;Android Debug;Android Release</Configurations>
+    <Configurations>Debug;Release;Android</Configurations>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 
   </PropertyGroup>
@@ -24,42 +24,21 @@
   <!--SMAPI Android Build-->
   <PropertyGroup>
     <AndroidBuildCode>$([System.DateTimeOffset]::UtcNow.ToUnixTimeSeconds())</AndroidBuildCode>
-    <!-- Release = official build for Nexus; every other configuration is an unverified test build. -->
-    <AndroidBuildType Condition="'$(Configuration)' == 'Android Release' Or '$(Configuration)' == 'Release'">Release</AndroidBuildType>
-    <AndroidBuildType Condition="'$(AndroidBuildType)' == ''">Debug</AndroidBuildType>
+    <!-- Pass -p:BuildType=Release for an official Nexus build; Debug (default) is an unverified test build. -->
+    <BuildType Condition="'$(BuildType)' == ''">Debug</BuildType>
   </PropertyGroup>
 
   <!-- generate the build constants without a source-generator package -->
   <Target Name="GenerateAndroidBuildInfo" BeforeTargets="CoreCompile">
     <WriteLinesToFile
       File="$(IntermediateOutputPath)AndroidBuildInfo.g.cs"
-      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string BuildCode = &quot;$(AndroidBuildCode)&quot;%3B public const string BuildType = &quot;$(AndroidBuildType)&quot;%3B } }"
+      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string BuildCode = &quot;$(AndroidBuildCode)&quot;%3B public const string BuildType = &quot;$(BuildType)&quot;%3B } }"
       Overwrite="true"
       WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)AndroidBuildInfo.g.cs" />
     </ItemGroup>
   </Target>
-
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Android Debug|AnyCPU'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Android Debug|ARM64'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Android Release|AnyCPU'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Android Release|ARM64'">
-    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
-  </PropertyGroup>
 
   <Import Project="..\..\build\common.targets" />
 

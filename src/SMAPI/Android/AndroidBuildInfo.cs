@@ -8,7 +8,7 @@ public static class AndroidBuildInfo
 
     /// <summary>
     /// How this assembly was built: <c>Release</c> for the official build distributed on Nexus,
-    /// <c>Debug</c> for unverified test builds. Generated from the build configuration.
+    /// <c>Debug</c> for unverified test builds. Generated from the <c>BuildType</c> build property.
     /// </summary>
     public const string BuildType = GeneratedAndroidBuildInfo.BuildType;
 }

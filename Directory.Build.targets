@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <Target Name="AndroidDeployAndPlay" AfterTargets="Build"
-          Condition="'$(MSBuildProjectName)' == 'SMAPI' AND '$(AutoDeployToDevice)' == 'true' AND '$(DesignTimeBuild)' != 'true' AND ('$(Configuration)' == 'Android Release' OR '$(Configuration)' == 'Android Debug') AND Exists('$(TargetPath)')">
+          Condition="'$(MSBuildProjectName)' == 'SMAPI' AND '$(AutoDeployToDevice)' == 'true' AND '$(DesignTimeBuild)' != 'true' AND '$(Configuration)' == 'Android' AND Exists('$(TargetPath)')">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)scripts\push-smapi.ps1&quot; -DllPath &quot;$(TargetPath)&quot; -StopApp -PlayGame"
           IgnoreExitCode="true" />
   </Target>

@@ -2,8 +2,7 @@
   <Configurations>
     <BuildType Name="Debug" />
     <BuildType Name="Release" />
-    <BuildType Name="Android Debug" />
-    <BuildType Name="Android Release" />
+    <BuildType Name="Android" />
     <Platform Name="Any CPU" />
     <Platform Name="ARM64" />
   </Configurations>
@@ -12,8 +11,7 @@
   </Folder>
   <Folder Name="/Build/">
     <Project Path="PackSMAPIZip/PackSMAPIZip.csproj">
-      <BuildType Solution="Android Debug|*" Project="Debug" />
-      <BuildType Solution="Android Release|*" Project="Release" />
+      <BuildType Solution="Android|*" Project="Release" />
     </Project>
   </Folder>
   <Project Path="SMAPI/SMAPI.csproj" />

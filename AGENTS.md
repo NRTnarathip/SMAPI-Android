@@ -10,8 +10,9 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 ## Non-negotiables
 
 - Target: **`net9.0-android35.0`, ARM64, 64-bit เท่านั้น** — อย่าเปลี่ยน TFM, platform หรือเพิ่ม 32-bit
-- ต้อง build ด้วย config ที่ define `SMAPI_FOR_ANDROID`: **`Android Debug` หรือ `Android Release`**
-  (config `Debug`/`Release` เปล่า ๆ ไม่ define แล้วจะได้ PC build)
+- ต้อง build ด้วย config **`Android`** (define `SMAPI_FOR_ANDROID`; config `Debug`/`Release` เปล่า ๆ เป็น desktop build)
+- `Android` build ใช้ `-p:BuildType=Release|Debug` แยกที่ไป (default `Debug`) — โค้ดเกมเหมือนกัน ต่างแค่
+  `AndroidBuildInfo.BuildType` ที่ packer ใช้ตั้งชื่อ zip (`Release` = Nexus, `Debug` = ทดสอบ)
 - อย่าแตะ `src/ReferenceAssemblies/`, `build/0Harmony.dll`, `SharedLibs` ของ launcher — เป็น binary ที่ pin ไว้
 - อย่าใช้ Visual Studio debug / hot reload / `dotnet watch` กับงานนี้
 - ห้าม commit/push เว้นแต่ผู้ใช้สั่ง
@@ -19,6 +20,9 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 - เกมที่ทดสอบต้องเป็น Stardew Valley จาก Play Store (launcher ตรวจอยู่แล้ว)
 - **ทุกโค้ดที่แก้ต้อง merge-friendly** — ต้องทำให้ `git merge <upstream-tag>` ครั้งต่อไป conflict น้อยที่สุด
   และ patch/update รุ่นถัดไปอัปเดตได้ (รายละเอียดใน § กฎ merge-friendly ด้านล่าง)
+- **script ของ fork ใน `scripts/` ให้เขียนเป็น `.ps1` เป็นอันดับแรก** ถ้าต้องมีตัวเรียกแบบไม่พึ่ง PowerShell
+  ให้เพิ่ม `.cmd` เป็นอันดับสอง (wrapper เรียก `.ps1` ด้วย `powershell -NoProfile -ExecutionPolicy Bypass -File`)
+  — **ห้ามเพิ่ม `.sh` ใหม่** และให้ใช้ `.ps1`/`.cmd` ในเอกสารกับคำสั่งทั้งหมด
 
 ## โครงสร้างที่ต้องรู้
 
@@ -31,7 +35,7 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 | Android-only code | `src/SMAPI/Android/` +ไฟล์ `*.Android.cs` |
 | Packer (สร้าง zip) | `src/PackSMAPIZip/` |
 | Solution หลัก | `src/SMAPI-Android.slnx` |
-| Build output | `src/SMAPI/bin/Arm64/Android Release/` |
+| Build output | `src/SMAPI/bin/Arm64/Android/` |
 | Launcher + docs | `../SMAPI-Android-Launcher/` |
 
 **ข้อตกลงโค้ด Android:** ของที่แตะเฉพาะ Android ให้อยู่ใน
@@ -75,7 +79,7 @@ Fork ของ [Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI) ที�
 ```powershell
 cd "C:\Users\narat\Desktop\Stardew Valley Android\SMAPI-Android-1.6"
 dotnet build src/SMAPI/SMAPI.csproj -t:Compile `
-  -c "Android Release" -p:Platform=ARM64 `
+  -c Android -p:Platform=ARM64 `
   -p:GamePath="$PWD\src\ReferenceAssemblies\Game" -p:CopyToGameFolder=false --nologo
 ```
 
@@ -91,7 +95,7 @@ dotnet build src/SMAPI/SMAPI.csproj -t:Compile `
 
 ```powershell
 dotnet build src/SMAPI/SMAPI.csproj `
-  -c "Android Release" -p:Platform=ARM64 `
+  -c Android -p:Platform=ARM64 -p:BuildType=Debug `
   -p:GamePath="$PWD\src\ReferenceAssemblies\Game" -p:CopyToGameFolder=false --nologo
 ```
 
@@ -99,8 +103,9 @@ dotnet build src/SMAPI/SMAPI.csproj `
   (`..\Assemblies-1.6.15.3` ถ้ามี ไม่งั้น `src\ReferenceAssemblies\Game`); override ด้วย `-p:GamePath=...` ได้
 - `Directory.Build.props` ตั้ง `CopyToGameFolder=false` ไว้แล้ว: กัน `deploy-local-smapi.targets`
   copy build output ทับ `src/ReferenceAssemblies/Game/smapi-internal/` (ทำให้ git dirty)
-- Output: `src/SMAPI/bin/Arm64/Android Release/StardewModdingAPI.dll`
+- Output: `src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll` (ทั้ง BuildType `Release` และ `Debug` ลงโฟลเดอร์เดียวกัน)
 - CLI build ไม่ deploy (ไม่พึ่งเครื่อง/adb); Visual Studio จะ auto deploy หลัง build — ดู § Skill: Deploy
+- `-p:BuildType=Release` ใช้เฉพาะตอน build รุ่น official ให้ Nexus; ไม่ใส่ = `Debug`
 
 ### Pack zip สำหรับแจก/ติดตั้งผ่าน launcher
 
@@ -109,19 +114,17 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 .\PackSMAPIZip.exe
 ```
 
-- ทางลัดจาก repo root: `pack-release.ps1` (build `Android Release` + pack เป็นรุ่น official)
-  และ `pack-debug.ps1` (build `Android Debug` + pack เป็นรุ่นทดสอบ ชื่อไฟล์ลงท้าย `-Debug`)
+- ทางลัดจาก repo root: `pack-release.ps1` (build `Android` + `BuildType=Release` แล้ว pack เป็นรุ่น official)
+  และ `pack-debug.ps1` (build `Android` + `BuildType=Debug` แล้ว pack เป็นรุ่นทดสอบ — zip ลงท้าย `-Release` / `-Debug` ตาม BuildType)
   — ทั้งคู่ build SMAPI + PackSMAPIZip + pack จบในคำสั่งเดียว โดยเรียก
-  `scripts/pack-smapi.ps1 -Configuration "<config>"`; เติม `-NoPause` เพื่อไม่ให้รอ Enter
+  `scripts/pack-smapi.ps1 -BuildType Release|Debug` (default `Debug`); เติม `-NoPause` เพื่อไม่ให้รอ Enter
   (ถ้า execution policy บล็อก: `powershell -ExecutionPolicy Bypass -File .\pack-release.ps1`)
   script ตั้ง `BuildOutputDir=<repo root>\Artifacts` แล้วส่งเป็น argument ให้ exe
 - `PackSMAPIZip.exe [BuildOutputDir]` — argument แรกคือโฟลเดอร์ปลายทางของ zip (ไม่ใส่ = current directory)
-- โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/`
-  แล้วเลือก build ที่ใหม่สุดระหว่าง `Android Release` กับ `Android Debug`
+- โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/Android/`
   **ต้องรันจากโฟลเดอร์ output ของ PackSMAPIZip** (หรือใช้ shortcut `PackSMAPIZip BinOutput.lnk`)
-- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-(<buildCode>).zip` ที่ repo root (โฟลเดอร์ `Artifacts/`
-  ถูก gitignore); ถ้า build ไม่ใช่ `Android Release` จะต่อท้ายเป็น `...-(<buildCode>)-Debug.zip`
-  (อ่านจาก `AndroidBuildInfo.BuildType`)
+- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-(<buildCode>)-Release.zip` หรือ `...-Debug.zip` ที่ repo root
+  (โฟลเดอร์ `Artifacts/` ถูก gitignore) — suffix มาจาก `AndroidBuildInfo.BuildType`
 - เวอร์ชัน Android มาจาก `EarlyConstants.RawApiVersionForAndroid` ใน `src/SMAPI/Constants.Android.cs`
   (`RawApiVersion` + `AndroidPatchNumber`) — bump `AndroidPatchNumber` มือเมื่อออกรุ่นแก้บั๊ก Android
 
@@ -132,7 +135,7 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 Build กับ deploy แยกกัน — CLI build ต้องไม่พึ่งเครื่อง/adb
 
 ใน Visual Studio: target `AndroidDeployAndPlay` (`Directory.Build.targets`) รัน `AfterTargets="Build"`
-เฉพาะ project SMAPI + config Android Debug/Release — เรียก
+เฉพาะ project SMAPI + config `Android` — เรียก
 `push-smapi.ps1 -StopApp -PlayGame` ให้เอง (push DLL → เปิด launcher → สั่ง `MCP_PlayGame`)
 เช่นกด Shift+F6 แล้วเกมขึ้นเลย. ปิดด้วย `-p:AutoDeployToDevice=false`; CLI ไม่ auto deploy
 เว้นสั่ง `-p:AutoDeployToDevice=true` (target ใช้ `IgnoreExitCode` — เครื่องไม่ต่อก็ไม่ทำให้ build fail)
@@ -150,7 +153,7 @@ Build กับ deploy แยกกัน — CLI build ต้องไม่พ
    .\scripts\push-smapi.ps1 -StopApp        # ให้ script force-stop เอง
    .\scripts\push-smapi.ps1 -StopApp -PlayGame  # push + เปิด launcher + สั่ง Play Game
    ```
-   (ถ้าไม่ใช้ script: `adb push "src/SMAPI/bin/Arm64/Android Release/StardewModdingAPI.dll" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/Stardew Assemblies/StardewModdingAPI.dll"` — Git Bash ต้องมี `MSYS_NO_PATHCONV=1` และ quote path)
+   (ถ้าไม่ใช้ script: `adb push "src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/Stardew Assemblies/StardewModdingAPI.dll"` — Git Bash ต้องมี `MSYS_NO_PATHCONV=1` และ quote path)
 3. **Start App** — เปิด launcher
    ```
    Start App
@@ -161,6 +164,22 @@ Build กับ deploy แยกกัน — CLI build ต้องไม่พ
    Play Game
    # หรือ mobile_terminate/launch แล้ว broadcast ตาม § ถัดไป
    ```
+
+### adb ผ่าน Wi-Fi (ไม่ต้องต่อ USB)
+
+`.\scripts\adb-wifi.ps1` (หรือ `.cmd`) — ต่อ USB ครั้งเดียวเพื่อสั่ง `adb tcpip 5555`
+แล้ว script อ่าน Wi-Fi IP ของเครื่อง + `adb connect` ให้เอง:
+
+```powershell
+.\scripts\adb-wifi.ps1                              # USB -> tcpip(5555) -> connect
+.\scripts\adb-wifi.ps1 pair <ip:port> <code>        # Android 11+ Wireless debugging
+.\scripts\adb-wifi.ps1 connect <ip[:port]>          # ต่อ port ที่เปิดอยู่แล้ว
+.\scripts\adb-wifi.ps1 disconnect | usb | status
+```
+
+หลัง connect ทั้ง USB และ Wi-Fi จะโผล่ใน `adb devices` พร้อมกัน — คำสั่ง adb เปล่า ๆ
+จะ error "more than one device" ให้ถอด USB หรือตั้ง `ANDROID_SERIAL=<ip>:5555`
+(Git Bash) / `$env:ANDROID_SERIAL` (PowerShell) แล้ว `push-smapi`/`smapi-adb` ใช้ได้ตามเดิม
 
 ### ต้อง push อะไรบ้าง
 
@@ -258,13 +277,13 @@ stop_ogg                               # หยุดเสียงที่ pl
 
 **ADB bridge** — ส่งคำสั่ง SMAPI เข้าเกมที่รันอยู่จาก shell โดยไม่ต้องพิมพ์ในเกม:
 
-```bash
-./scripts/smapi-adb.sh "play_ogg FallInRidgeside"
-./scripts/smapi-adb.sh stop_ogg
-./scripts/smapi-adb.sh clear
+```powershell
+.\scripts\smapi-adb.ps1 "play_ogg FallInRidgeside"
+.\scripts\smapi-adb.ps1 stop_ogg
+.\scripts\smapi-adb.ps1 clear
 ```
 
-หรือ PowerShell: `.\scripts\smapi-adb.ps1 "play_ogg FallInRidgeside"`
+(หรือแบบไม่พึ่ง PowerShell: `.\scripts\smapi-adb.cmd "play_ogg FallInRidgeside"`)
 
 กลไก: `SmapiAdbBridge` poll ไฟล์ `.../files/adb-commands.txt` ทุก ~100ms แล้วส่งแต่ละบรรทัด
 เข้า console queue (ใช้ได้กับทุกคำสั่ง SMAPI ไม่ใช่แค่เสียง) — ใช้ไฟล์แทน `BroadcastReceiver`
@@ -320,7 +339,7 @@ git merge <version>         # เช่น 4.5.2
    (`ModFolder.Directory`, `AssetInfo.NameWithoutLocale`, `Monitor.IsVerbose`)
 3. Compile:
    ```powershell
-   dotnet build src/SMAPI/SMAPI.csproj -t:Compile -c "Android Release" -p:Platform=ARM64 -p:GamePath="$PWD\src\ReferenceAssemblies\Game"
+   dotnet build src/SMAPI/SMAPI.csproj -t:Compile -c Android -p:Platform=ARM64 -p:GamePath="$PWD\src\ReferenceAssemblies\Game"
    ```
 4. Dry-run merge ซ้ำ ต้องไม่มี conflict:
    ```bash
@@ -334,7 +353,7 @@ git merge <version>         # เช่น 4.5.2
 
 ก่อนบอกว่างานเสร็จ:
 
-- [ ] compile 0 errors ด้วย config `Android Release` + `SMAPI_FOR_ANDROID`
+- [ ] compile 0 errors ด้วย config `Android` + `SMAPI_FOR_ANDROID`
 - [ ] ถ้าแตะ `src/SMAPI/`: push DLL ไป `Stardew Assemblies/` แล้ว launch ใหม่
 - [ ] Play Game ขึ้น (`MCP_PlayGame` คืน `starting_game` + foreground เป็น SMAPIActivity)
 - [ ] `ErrorLogs/SMAPI-latest.txt` ไม่มี exception ใหม่ที่เกิดจาก SMAPI
