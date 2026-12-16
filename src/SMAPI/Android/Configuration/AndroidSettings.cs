@@ -47,6 +47,9 @@ internal sealed class AndroidSettings
     /// <summary>Whether to enable the ADB integration (logcat mirroring and the console command bridge).</summary>
     public bool Adb { get; set; } = false;
 
+    /// <summary>Whether to skip the title-screen intro animation and show the title buttons immediately.</summary>
+    public bool SkipIntro { get; set; } = true;
+
     /// <summary>The rewrite-cache settings.</summary>
     public RewriteCacheSettings RewriteCache { get; set; } = new();
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using StardewModdingAPI.Android.Configuration;
 using StardewModdingAPI.Framework;
 using StardewValley;
 using StardewValley.Menus;
@@ -17,10 +18,12 @@ internal static class VersionOverlay
     private static SpriteFont? font;
     private static List<string>? lines;
     private static float lineHeight;
+    private static bool skipIntro;
 
     /// <summary>Start drawing the overlay on the title screen.</summary>
     internal static void Initialize()
     {
+        skipIntro = AndroidSettings.Current.SkipIntro;
         SCore.OnRenderedStepEvent += OnRenderedStep;
     }
 
@@ -35,7 +38,7 @@ internal static class VersionOverlay
             var titleMenu = Game1.activeClickableMenu as TitleMenu;
 
             // WIP: fixes a bug where the screen stays white
-            if (titleMenu != null && TitleMenu.subMenu == null && titleMenu.birds.Count > 0)
+            if (skipIntro && titleMenu != null && TitleMenu.subMenu == null && titleMenu.birds.Count > 0)
                 titleMenu.skipToTitleButtons();
         }
     }

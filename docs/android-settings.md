@@ -24,6 +24,7 @@ Branch: `sync/4.5.2`
 ```json
 {
   "Adb": true,
+  "SkipIntro": true,
   "RewriteCache": {
     "Enabled": true,
     "MaxSizeBytes": 536870912
@@ -41,6 +42,7 @@ Branch: `sync/4.5.2`
 | Field | Default | ความหมาย |
 |---|---|---|
 | `Adb` | `true` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
+| `SkipIntro` | `true` | ข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — ตั้ง `false` เพื่อเล่น intro ปกติ (มีโอกาสเจอจอขาวค้างบน Android) |
 | `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
 | `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |
 | `DisabledMods` | `[]` | รายการ mod ที่ให้ข้ามตอน load |
