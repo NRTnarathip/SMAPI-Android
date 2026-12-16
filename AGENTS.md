@@ -101,7 +101,7 @@ dotnet build src/SMAPI/SMAPI.csproj `
 - `Directory.Build.props` ตั้ง `CopyToGameFolder=false` ไว้แล้ว: กัน `deploy-local-smapi.targets`
   copy build output ทับ `..\Assemblies-1.6.15.3\smapi-internal\`
 - Output: `src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll` (ทั้ง BuildType `Release` และ `Debug` ลงโฟลเดอร์เดียวกัน)
-- CLI build ไม่ deploy (ไม่พึ่งเครื่อง/adb); Visual Studio จะ auto deploy หลัง build — ดู § Skill: Deploy
+- CLI build ไม่ deploy (ไม่พึ่งเครื่อง/adb); Visual Studio จะ auto deploy หลัง build — เติม `-p:AutoDeployToDevice=true` ให้ CLI build + push + Play Game เลย (ดู § Skill: Deploy)
 - `-p:BuildType=Release` ใช้เฉพาะตอน build รุ่น official ให้ Nexus; ไม่ใส่ = `Debug`
 
 ### Pack zip สำหรับแจก/ติดตั้งผ่าน launcher
@@ -127,40 +127,38 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 
 ---
 
-## Skill: Deploy + test บนเครื่อง (ลำดับมาตรฐาน)
+## Skill: Deploy + test บนเครื่อง (ลำดับมาตรฐาน — ใช้ path เดียวกับ F6)
 
-Build กับ deploy แยกกัน — CLI build ต้องไม่พึ่งเครื่อง/adb
+**ทางหลัก = โค้ด path เดียวกับ Shift+F6 ใน Visual Studio** — อย่าใช้ mobile-mcp หรือ
+screenshot + tap เพื่อ start game (ช้า); ใช้ script/adb ตรง ๆ ข้างล่าง
 
 ใน Visual Studio: target `AndroidDeployAndPlay` (`Directory.Build.targets`) รัน `AfterTargets="Build"`
 เฉพาะ project SMAPI + config `Android` — เรียก
-`push-smapi.ps1 -StopApp -PlayGame` ให้เอง (push DLL → เปิด launcher → สั่ง `MCP_PlayGame`)
-เช่นกด Shift+F6 แล้วเกมขึ้นเลย. ปิดด้วย `-p:AutoDeployToDevice=false`; CLI ไม่ auto deploy
-เว้นสั่ง `-p:AutoDeployToDevice=true` (target ใช้ `IgnoreExitCode` — เครื่องไม่ต่อก็ไม่ทำให้ build fail)
+`push-smapi.ps1 -StopApp -PlayGame` ให้เอง (force-stop → push DLL → เปิด launcher →
+สั่ง `MCP_PlayGame` ผ่าน Adb Bridge broadcast) เช่นกด Shift+F6 แล้วเกมขึ้นเลย
 
-ทุกครั้งที่ทดสอบให้ทำ 4 ขั้นนี้ตามลำดับ ห้ามข้าม:
+จาก CLI/agent ใช้ path เดียวกันนี้:
 
-1. **Stop App** — ปิด launcher ก่อน กัน DLL ค้างใน process
-   ```
-   mobile_terminate_app { packageName: "abc.smapi.gameloader" }
-   # หรือ tool `Stop App`
-   ```
-2. **Push DLL** — คัดลอก DLL ที่ build แล้วลงเครื่อง
-   ```powershell
-   .\scripts\push-smapi.ps1                 # -Configuration, -Platform, -PackageName, -Adb
-   .\scripts\push-smapi.ps1 -StopApp        # ให้ script force-stop เอง
-   .\scripts\push-smapi.ps1 -StopApp -PlayGame  # push + เปิด launcher + สั่ง Play Game
-   ```
-   (ถ้าไม่ใช้ script: `adb push "src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/Stardew Assemblies/StardewModdingAPI.dll"` — Git Bash ต้องมี `MSYS_NO_PATHCONV=1` และ quote path)
-3. **Start App** — เปิด launcher
-   ```
-   Start App
-   # หรือ mobile_launch_app { packageName: "abc.smapi.gameloader" }
-   ```
-4. **Adb MCP Play Game** — กด Play Game ผ่าน Adb Bridge
-   ```
-   Play Game
-   # หรือ mobile_terminate/launch แล้ว broadcast ตาม § ถัดไป
-   ```
+```powershell
+# build + push + launch + Play Game จบในคำสั่งเดียว (≈ 9 วิ รวม compile)
+dotnet build src/SMAPI/SMAPI.csproj `
+  -c Android -p:Platform=ARM64 -p:BuildType=Debug -p:AutoDeployToDevice=true --nologo
+
+# build แล้ว deploy + play ซ้ำอย่างเดียว (≈ 2 วิ)
+.\scripts\push-smapi.ps1 -StopApp -PlayGame
+```
+
+- `AutoDeployToDevice` default = `$(BuildingInsideVisualStudio)` → build ปกติ/`pack-*.ps1` ไม่แตะเครื่อง;
+  target ใช้ `IgnoreExitCode` เครื่องไม่ต่อก็ไม่ทำให้ build fail; ปิดใน VS ด้วย `-p:AutoDeployToDevice=false`
+- หลัง `Play Game triggered.` เกมโหลดต่อใน background — รอแล้วเช็กด้วย adb:
+  ```bash
+  adb shell dumpsys activity activities | grep -i ResumedActivity   # ต้องเป็น abc.smapi.gameloader/...SMAPIActivity
+  adb shell 'tail -n 30 "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/ErrorLogs/SMAPI-latest.txt"'
+  ```
+- `push-smapi.ps1` flags: `-Configuration` (default `Android`), `-Platform` (`ARM64`),
+  `-PackageName` (`abc.smapi.gameloader`), `-Adb`, `-DllPath`, `-StopApp`, `-PlayGame`
+  (ถ้าไม่ใช้ script: `adb push "src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/Stardew Assemblies/StardewModdingAPI.dll"` — Git Bash ต้องมี `MSYS_NO_PATHCONV=1` และ quote path)
+- ใช้ mobile-mcp + screenshot/tap เฉพาะงาน UI ของ launcher ที่ต้องดูหน้าจอจริง (ดู § ถัดไป)
 
 ### adb ผ่าน Wi-Fi (ไม่ต้องต่อ USB)
 
@@ -192,55 +190,42 @@ DLL ที่ launcher โหลดจริง: `/storage/emulated/0/Android/da
 
 ---
 
-## Skill: รันแอป + ทดสอบเกม (mobile-mcp + Adb Bridge)
+## Skill: รันแอป + ทดสอบเกม (Adb Bridge เป็นหลัก, mobile-mcp เฉพาะ UI launcher)
 
-### 1) เตรียม device
+### 1) เริ่มเกม — ใช้ F6 path / Adb Bridge (ไม่ใช้ MCP tap/screenshot)
 
+```powershell
+.\scripts\push-smapi.ps1 -StopApp -PlayGame   # force-stop -> push DLL -> เปิด launcher -> Play Game
 ```
-mobile_list_available_devices
-mobile_get_screen_size      # ต้องส่ง device ทุก call
-```
+หรือ build ด้วย `-p:AutoDeployToDevice=true` ตาม § Skill: Deploy (ได้ทั้ง build + play ในคำสั่งเดียว)
 
-เครื่องทดสอบปัจจุบัน: POCO F3 (Android 13, arm64) — id ตัวอย่าง `2cd8cc45`
-
-### 2) ตรวจว่า launcher พร้อม
-
-หลัง Start App ให้เช็ก foreground ก่อนยิง Play Game:
-
-```
-mobile_get_foreground_app   # ต้องเป็น abc.smapi.gameloader / ...LauncherActivity
-```
-
-### 3) Click Play Game ผ่าน Adb Bridge
-
-Adb Bridge คือ `McpDebugReceiver` ใน launcher (`Dev`/`DEBUG` build เท่านั้น)
-เรียก tool Adb MCP **Play Game**; ถ้า host ไม่มี MCP `adb-bridge` ให้ใช้ broadcast ที่ documented ใน
-`../SMAPI-Android-Launcher/Launcher/docs/adb-command-bridge.md`:
-
+ถ้า launcher รันอยู่แล้วและอยากสั่ง Play Game เอง:
 ```bash
 MSYS_NO_PATHCONV=1 adb shell am broadcast -a app.mcp.CMD --es cmd MCP_PlayGame
 # สำเร็จ: data="starting_game"
 ```
+
+Adb Bridge คือ `McpDebugReceiver` ใน launcher (`Dev`/`DEBUG` build เท่านั้น) — ดูคำสั่งทั้งหมดใน
+`../SMAPI-Android-Launcher/Launcher/docs/adb-command-bridge.md`
 
 ข้อกำหนดของ bridge:
 - launcher activity ต้องยัง alive และอยู่ foreground
 - ถ้าได้ `data=""` = ไม่มี receiver (แอปไม่ได้รัน หรือเป็น Release build)
 - ถ้าได้ `error:unknown_cmd` = สะกด `cmd` ผิด (case-sensitive)
 
-Fallback ถ้าใช้ bridge ไม่ได้: `mobile_take_screenshot` → `mobile_list_elements_on_screen`
-→ `mobile_click_on_screen_at_coordinates` ที่ปุ่ม **Play Game**
+Fallback ถ้าใช้ bridge ไม่ได้ (เช่น launcher เป็น Release build): `mobile_take_screenshot` →
+`mobile_list_elements_on_screen` → `mobile_click_on_screen_at_coordinates` ที่ปุ่ม **Play Game**
 
-### 4) ยืนยันว่าเกมขึ้น
+### 2) ยืนยันว่าเกมขึ้น (adb ก่อน)
 
-```
-mobile_get_foreground_app          # ควรเป็น abc.smapi.gameloader (SMAPIActivity)
-mobile_take_screenshot
-mobile_get_device_logs { filter: ["process=abc.smapi.gameloader"] }
+```bash
+adb shell dumpsys activity activities | grep -i ResumedActivity   # ต้องเป็น abc.smapi.gameloader/...SMAPIActivity
+adb shell 'tail -n 30 "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/ErrorLogs/SMAPI-latest.txt"'
 ```
 
 Play Game จะ return `starting_game` ทันที แต่เกมโหลดต่อใน background — รอแล้วตรวจซ้ำ
 
-### 5) อ่าน log
+### 3) อ่าน log
 
 - SMAPI log บนเครื่อง:
   `/storage/emulated/0/Android/data/abc.smapi.gameloader/files/ErrorLogs/SMAPI-latest.txt`
@@ -253,12 +238,14 @@ Play Game จะ return `starting_game` ทันที แต่เกมโห
 - ผ่าน mobile-mcp: `mobile_get_device_logs` (filter `process=abc.smapi.gameloader`,
   `tag=AndroidRuntime`, `level=Error`) — เก็บเยอะใช้ `saveTo`
 
-### 6) ทดสอบ UI launcher (ถ้าเกี่ยวกับหน้า launcher)
+### 4) ทดสอบ UI launcher (ถ้าเกี่ยวกับหน้า launcher — ที่เดียวที่ใช้ mobile-mcp)
 
 ทำตาม `../SMAPI-Android-Launcher/Launcher/AGENTS.md` §5: ใช้ `ref` จาก
 `mobile_list_elements_on_screen` ไม่เดาพิกัด, screenshot ยืนยันทุก action
+(เรียก `mobile_list_available_devices` / `mobile_get_screen_size` แล้วส่ง `device` ทุก call —
+เครื่องทดสอบปัจจุบัน: POCO F3 (Android 13, arm64), id ตัวอย่าง `2cd8cc45`)
 
-### 7) ทดสอบเสียง OGG (`play_ogg` / `stop_ogg` + ADB bridge)
+### 5) ทดสอบเสียง OGG (`play_ogg` / `stop_ogg` + ADB bridge)
 
 คำสั่งสำหรับตรวจ vorbis streaming ผ่าน `OggStreamSoundEffect` (เล่น `.ogg` ตรง ๆ):
 
@@ -351,7 +338,7 @@ git merge <version>         # เช่น 4.5.2
 ก่อนบอกว่างานเสร็จ:
 
 - [ ] compile 0 errors ด้วย config `Android` + `SMAPI_FOR_ANDROID`
-- [ ] ถ้าแตะ `src/SMAPI/`: push DLL ไป `Stardew Assemblies/` แล้ว launch ใหม่
+- [ ] ถ้าแตะ `src/SMAPI/`: push DLL ไป `Stardew Assemblies/` แล้ว launch ใหม่ (`-p:AutoDeployToDevice=true` หรือ `push-smapi.ps1 -StopApp -PlayGame`)
 - [ ] Play Game ขึ้น (`MCP_PlayGame` คืน `starting_game` + foreground เป็น SMAPIActivity)
 - [ ] `ErrorLogs/SMAPI-latest.txt` ไม่มี exception ใหม่ที่เกิดจาก SMAPI
 - [ ] mod ยังโหลด (log มี `Loaded N mods`) และถ้าเกี่ยว GMCM ต้องมี GMCM ≥ 1.9.6
@@ -362,7 +349,7 @@ git merge <version>         # เช่น 4.5.2
 ## Known pitfalls
 
 - **`GamePath` auto-detect ล้ม** → ตรวจว่ามี `../Assemblies-1.6.15.3` คู่กับ repo หรือส่ง `-p:GamePath=...` เอง (ไม่มี fallback ใน repo แล้ว)
-- **build แล้วไม่มีอะไรลงเครื่อง** → ถูกต้อง: deploy ต้องเรียก `scripts/push-smapi.ps1` + Start App/Play Game เอง
+- **build แล้วไม่มีอะไรลงเครื่อง** → build CLI ปกติไม่ deploy; ใช้ `-p:AutoDeployToDevice=true` หรือเรียก `scripts/push-smapi.ps1 -StopApp -PlayGame`
 - **`scripts/push-smapi.ps1` ฟ้อง no device** → ต่อ USB/เปิด adb ก่อน; ตรวจด้วย `adb devices`
 - **build เต็มแล้วไฟล์ถูก lock** → ปิด Visual Studio ก่อน หรือใช้ `-t:Compile`
 - **path มีช่องว่าง** (`Stardew Assemblies`) → quote และใช้ `MSYS_NO_PATHCONV=1` ใน Git Bash

@@ -83,12 +83,15 @@ dotnet build src/SMAPI/SMAPI.csproj -t:Compile -c Android -p:Platform=ARM64 --no
 
 # full build -> src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll
 dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64 -p:BuildType=Debug --nologo
+
+# full build + push to device + launch launcher + Play Game
+dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64 -p:BuildType=Debug -p:AutoDeployToDevice=true --nologo
 ```
 
 - Always build with configuration **`Android`** — plain `Debug`/`Release` are desktop builds.
 - `-p:BuildType=Release|Debug` only tags the build (`AndroidBuildInfo.BuildType`, zip suffix). Default is `Debug`.
 - `GamePath` (defaults to `../Assemblies-1.6.15.3`) and `CopyToGameFolder=false` are set in [`Directory.Build.props`](Directory.Build.props).
-- Building in Visual Studio (`Shift+F6`) automatically pushes the DLL and starts the game; CLI builds never touch a device.
+- Building in Visual Studio (`Shift+F6`) automatically pushes the DLL and starts the game. CLI builds only touch a device when you pass `-p:AutoDeployToDevice=true` (same target/code path as Visual Studio).
 
 ## Deploy & test
 

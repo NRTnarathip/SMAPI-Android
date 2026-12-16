@@ -3,9 +3,10 @@
     Android fork: after building SMAPI inside Visual Studio, push the DLL to the
     connected device, restart the launcher, and trigger Play Game (Shift+F6 -> play).
 
-    Only runs inside Visual Studio; CLI/CI builds stay device-independent.
+    Only runs inside Visual Studio by default; CLI/CI builds stay device-independent.
     Opt out in VS with -p:AutoDeployToDevice=false, opt in from CLI with
-    -p:AutoDeployToDevice=true.
+    -p:AutoDeployToDevice=true (e.g. dotnet build src/SMAPI/SMAPI.csproj -c Android
+    -p:Platform=ARM64 -p:AutoDeployToDevice=true) to get the same build -> push -> play flow.
   -->
   <PropertyGroup>
     <AutoDeployToDevice Condition="'$(AutoDeployToDevice)' == ''">$(BuildingInsideVisualStudio)</AutoDeployToDevice>
