@@ -8,13 +8,19 @@ namespace StardewModdingAPI.Android.Threading;
 internal static class MainThreadDispatcher
 {
     /// <summary>The game's main thread.</summary>
-    internal static Thread MainThread { get; private set; } = null!;
+    private static Thread? mainThread;
+
+    /// <summary>The managed ID of the game's main thread, or <c>-1</c> before it is bound.</summary>
+    private static int mainThreadId = -1;
+
+    /// <summary>The game's main thread.</summary>
+    internal static Thread MainThread => Volatile.Read(ref mainThread)!;
 
     /// <summary>The managed ID of <see cref="MainThread"/>.</summary>
-    internal static int MainThreadId => MainThread.ManagedThreadId;
+    internal static int MainThreadId => Volatile.Read(ref mainThreadId);
 
     /// <summary>Whether the calling code runs on the game's main thread.</summary>
-    internal static bool IsOnMainThread => MainThread is not null && Thread.CurrentThread.ManagedThreadId == MainThreadId;
+    internal static bool IsOnMainThread => Thread.CurrentThread.ManagedThreadId == Volatile.Read(ref mainThreadId);
 
     /// <summary>Whether the calling code runs on a background thread.</summary>
     internal static bool IsOnBackgroundThread => IsOnMainThread is false;
@@ -22,7 +28,7 @@ internal static class MainThreadDispatcher
     /// <summary>Record the thread that called the SMAPI entry point.</summary>
     public static void Initialize()
     {
-        MainThread = Thread.CurrentThread;
+        BindCurrentThread();
     }
 
     /// <summary>Bind the game's main thread to the calling thread, if it isn't already bound.</summary>
@@ -30,15 +36,19 @@ internal static class MainThreadDispatcher
     /// The launcher can run the game loop on a dedicated thread (<c>RenderOnUIThread=false</c>),
     /// so the SMAPI entry thread (Android UI thread) is no longer the game thread. This is called
     /// from <see cref="GameThreadAffinity"/> on <c>Game.DoInitialize</c>/<c>Game.DoUpdate</c>.
+    /// Fields are written/read with <see cref="Volatile"/> because other threads (e.g. background
+    /// asset loaders) check <see cref="IsOnBackgroundThread"/> on ARM64.
     /// </remarks>
     /// <returns><c>true</c> if the bound main thread changed; else <c>false</c>.</returns>
     internal static bool BindCurrentThread()
     {
         Thread current = Thread.CurrentThread;
-        if (ReferenceEquals(MainThread, current))
+        int currentId = current.ManagedThreadId;
+        if (Volatile.Read(ref mainThreadId) == currentId)
             return false;
 
-        MainThread = current;
+        Volatile.Write(ref mainThread, current);
+        Volatile.Write(ref mainThreadId, currentId);
         return true;
     }
 

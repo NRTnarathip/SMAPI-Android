@@ -210,13 +210,22 @@ internal static class GameThreadAffinity
 `src/SMAPI/Android/Threading/MainThreadDispatcher.cs`:
 
 ```csharp
+private static Thread? mainThread;
+private static int mainThreadId = -1;
+
+internal static Thread MainThread => Volatile.Read(ref mainThread)!;
+internal static int MainThreadId => Volatile.Read(ref mainThreadId);
+internal static bool IsOnMainThread => Thread.CurrentThread.ManagedThreadId == Volatile.Read(ref mainThreadId);
+
 internal static bool BindCurrentThread()
 {
     Thread current = Thread.CurrentThread;
-    if (ReferenceEquals(MainThread, current))
+    int currentId = current.ManagedThreadId;
+    if (Volatile.Read(ref mainThreadId) == currentId)
         return false;
 
-    MainThread = current;
+    Volatile.Write(ref mainThread, current);
+    Volatile.Write(ref mainThreadId, currentId);
     return true;
 }
 
@@ -240,7 +249,10 @@ public static void RunOnMainThread(Action callback, string? taskName = null)
   โดยไม่ต้องเรียกใน `GameUpdateDispatcher.Update` หรือ `SCore.Android.cs` อีก (เอาการเรียก
   แบบกระจายออกแล้ว)
 - `Game1.IsOnMainThread()` patch ย้ายจาก launcher `RenderThreadTool` มาไว้ที่นี่ — ไม่มี patch ซ้ำ
-- `MainThreadDispatcher.IsOnMainThread` เป็น null-safe (`MainThread is not null && ...`)
+- `MainThread`/`mainThreadId` ใช้ `Volatile.Read/Write` — กัน ARM64 memory visibility
+  (background loader thread เช็ก `IsOnBackgroundThread` หลัง game thread bind); `mainThreadId = -1`
+  ก่อน bind แรก → `IsOnMainThread` เป็น false ทุก thread (ไม่ throw) และ `Initialize()` เรียก
+  `BindCurrentThread()`
 - หลัง bind: `MainThreadDispatcher.IsOnMainThread` เป็น true บน game thread → `PatchImage`
   รันตรงบน game thread (ไม่ต้อง marshal) และ `RunOnMainThread` จาก game thread ไม่ deadlock
 - งานจาก background thread ที่ marshal เข้ามาจะถูก drain ใน `GameUpdateDispatcher.Update`

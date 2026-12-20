@@ -107,11 +107,14 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64
     `Loaded 10 mods`, `Title menu ready` ~27 วิ (launch แรกหลังติดตั้ง APK),
     โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error, ไม่มี `Warning!! you are try to patchImage`
 
-- [ ] **[สำคัญสุด] `MainThreadDispatcher` ใช้ `Volatile.Read/Write`**
-  - ปัจจุบัน `MainThread`/`MainThreadId` เป็น field ธรรมดา — ARM64 (weak memory model)
+- [x] **[สำคัญสุด] `MainThreadDispatcher` ใช้ `Volatile.Read/Write`**
+  - เดิม `MainThread`/`MainThreadId` เป็น field auto-property ธรรมดา — ARM64 (weak memory model)
     game thread เขียนแล้ว background thread (เช่น `Load_LoadForNewGame`) อาจเห็นค่าเก่า
-  - แก้: `Volatile.Read/Write` (หรือ `Interlocked`) แบบ `AndroidThreadAffinity` ของ qbhx224
-  - test: glean/build ปกติ + ทดสอบโหลด save ซ้ำหลายรอบ
+  - ทำแล้ว (2026-12-20): เปลี่ยนเป็น `mainThread`/`mainThreadId` (field) + `Volatile.Read/Write`
+    ใน `MainThread`/`MainThreadId`/`IsOnMainThread`/`BindCurrentThread`/`Initialize`
+    (`mainThreadId = -1` ก่อน bind → null-safe)
+  - test แล้วบน POCO F3: build 0 errors, `Title menu ready` ~20 วิ, `Android game thread bound: 12.`
+    1 ครั้ง, โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error
 
 - [ ] **[ควรแก้] `GameUpdateDispatcher` thread-safe + per-callback try/catch**
   - `pendingAdditions`/`pendingRemovals` เป็น `Queue<T>` (ไม่ thread-safe) แต่มี `Subscribe`
