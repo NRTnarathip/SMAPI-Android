@@ -116,12 +116,17 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64
   - test แล้วบน POCO F3: build 0 errors, `Title menu ready` ~20 วิ, `Android game thread bound: 12.`
     1 ครั้ง, โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error
 
-- [ ] **[ควรแก้] `GameUpdateDispatcher` thread-safe + per-callback try/catch**
-  - `pendingAdditions`/`pendingRemovals` เป็น `Queue<T>` (ไม่ thread-safe) แต่มี `Subscribe`
+- [x] **[ควรแก้] `GameUpdateDispatcher` thread-safe + per-callback try/catch**
+  - เดิม `pendingAdditions`/`pendingRemovals` เป็น `Queue<T>` (ไม่ thread-safe) แต่มี `Subscribe`
     ระหว่างรัน (`AndroidAudioCueManager`, `SaveLoadCoordinator.Begin`) → race ได้ถ้าเรียกจาก background
-  - `Update()` ไม่มี try/catch ต่อ callback → ตัวเดียว throw ทำให้ callback ที่เหลือถูกข้าม
-  - แก้: `ConcurrentQueue` หรือ `CopyOnWriteCallbacks<T>` + try/catch log ต่อ callback
-  - test: subscribe/unsubscribe ขณะเกมรัน + ใส่ callback ที่ throw แล้วเกมไม่พัง
+  - เดิม `Update()` ไม่มี try/catch ต่อ callback → ตัวเดียว throw ทำให้ callback ที่เหลือถูกข้าม
+  - ทำแล้ว (2026-12-20): เปลี่ยน pending queues เป็น `ConcurrentQueue<T>` (subscribe/unsubscribe
+    เรียกจาก thread ไหนก็ได้, `HashSet` ยังแก้เฉพาะใน `Update()` บน game thread) + try/catch ต่อ
+    callback log `Unhandled exception in game update callback (<DeclaringType.Method>): ...`
+    (LogLevel.Error) แล้วไปตัวถัดไป
+  - test แล้วบน POCO F3: build 0 errors, `Title menu ready` ~20 วิ,
+    `Android game thread bound: 13.`, โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error
+    (ยังไม่ได้จำลอง callback ที่ throw บนเครื่อง — verify ด้วย code review)
 
 - [ ] **[ควรแก้] `LauncherInfo` null-safe + `LongVersionCode` + version parse fallback**
   - `src/SMAPI/Android/Platform/LauncherInfo.cs`: `new(Package.VersionName)` → NRE ถ้า

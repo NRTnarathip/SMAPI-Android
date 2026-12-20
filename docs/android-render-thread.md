@@ -256,7 +256,9 @@ public static void RunOnMainThread(Action callback, string? taskName = null)
 - หลัง bind: `MainThreadDispatcher.IsOnMainThread` เป็น true บน game thread → `PatchImage`
   รันตรงบน game thread (ไม่ต้อง marshal) และ `RunOnMainThread` จาก game thread ไม่ deadlock
 - งานจาก background thread ที่ marshal เข้ามาจะถูก drain ใน `GameUpdateDispatcher.Update`
-  ตามเดิม (เช่น `taskOnMainThread` ของ Content Patcher/audio)
+  ตามเดิม (เช่น `taskOnMainThread` ของ Content Patcher/audio); `GameUpdateDispatcher`
+  ใช้ `ConcurrentQueue` สำหรับ subscribe/unsubscribe จาก thread ใดก็ได้ และ catch exception
+  ต่อ callback (log error แล้วทำ callback ถัดไปต่อ)
 - `Program.Main` ยังเรียก `Initialize()` ตามเดิม (bind UI thread ไว้ก่อน game thread เริ่ม)
   แล้วถูก rebind เป็น game thread ตอน `Game.DoInitialize`
 - ไฟล์ทั้งหมดเป็น Android-only (`src/SMAPI/Android/...`) → merge-friendly ไม่แตะไฟล์ upstream

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
@@ -7,6 +8,7 @@ using HarmonyLib;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI.Android.Platform;
 using StardewModdingAPI.Framework;
+using StardewModdingAPI.Internal;
 using StardewValley;
 
 namespace StardewModdingAPI.Android.Threading;
@@ -24,17 +26,17 @@ internal static class GameUpdateDispatcher
     public static bool SkipGameUpdate { get; private set; }
 
     private static readonly HashSet<GameUpdateCallback> callbacks = new();
-    private static readonly Queue<GameUpdateCallback> pendingAdditions = new();
-    private static readonly Queue<GameUpdateCallback> pendingRemovals = new();
+    private static readonly ConcurrentQueue<GameUpdateCallback> pendingAdditions = new();
+    private static readonly ConcurrentQueue<GameUpdateCallback> pendingRemovals = new();
 
-    /// <summary>Register a callback. Call only from the main thread.</summary>
+    /// <summary>Register a callback. Safe to call from any thread; applied on the next update.</summary>
     /// <param name="callback">The callback to invoke each update.</param>
     internal static void Subscribe(GameUpdateCallback callback)
     {
         pendingAdditions.Enqueue(callback);
     }
 
-    /// <summary>Unregister a callback. Call only from the main thread.</summary>
+    /// <summary>Unregister a callback. Safe to call from any thread; applied on the next update.</summary>
     /// <param name="callback">The callback to remove.</param>
     internal static void Unsubscribe(GameUpdateCallback callback)
     {
@@ -55,8 +57,18 @@ internal static class GameUpdateDispatcher
 
         foreach (GameUpdateCallback callback in callbacks)
         {
-            if (callback(gameTime))
-                SkipGameUpdate = true;
+            try
+            {
+                if (callback(gameTime))
+                    SkipGameUpdate = true;
+            }
+            catch (Exception ex)
+            {
+                string source = callback.Method.DeclaringType is { } declaring
+                    ? $"{declaring.FullName}.{callback.Method.Name}"
+                    : callback.Method.Name;
+                SCore.Instance?.SMAPIMonitor?.Log($"Unhandled exception in game update callback ({source}): {ex.GetLogSummary()}", LogLevel.Error);
+            }
         }
     }
 
