@@ -122,7 +122,7 @@ internal sealed class ModFixRegistry
             if (!callback(assembly.Definition, mod))
                 return false;
 
-            this.Monitor.Log($"Restored old mobile API references in {fileName}.");
+            this.Monitor.Log($"Applied pre-rewrite fixes to {fileName}.");
             return true;
         }
         catch (Exception ex)

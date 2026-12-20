@@ -7,11 +7,13 @@ using StardewModdingAPI.Framework;
 
 namespace StardewModdingAPI.Android.ModFixes;
 
-/// <summary>Restores the <c>StardewModdingAPI.Mobile</c> console and input helpers that Virtual Keyboard 2.0.3 and earlier still call.</summary>
+/// <summary>Fixes Virtual Keyboard 2.0.3 and earlier so it loads on Android and respects the <c>SkipIntro</c> setting.</summary>
 /// <remarks>
 /// The <c>Mobile*Tool</c> types were renamed when the mobile runtime moved into <see cref="StardewModdingAPI.Android"/>.
 /// Their references no longer resolve, so SMAPI would flag the mod as broken code and skip it. Map them onto the
-/// current input bridges before the compatibility checks run. This fix is only applied to Virtual Keyboard 2.0.3 and
+/// current input bridges before the compatibility checks run. These builds also call <c>TitleMenu.skipToTitleButtons()</c>
+/// on every title frame, which ignores the <c>SkipIntro</c> setting in <c>.smapi/settings.json</c>; that call is dropped so
+/// SMAPI's title overlay decides whether to skip the intro. This fix is only applied to Virtual Keyboard 2.0.3 and
 /// earlier; later versions call the <c>Android.Input</c> bridges (or reflection) directly, so they must be loaded as-is.
 /// </remarks>
 internal static class VirtualKeyboardFix
@@ -65,6 +67,18 @@ internal static class VirtualKeyboardFix
                     {
                         if (instruction.Operand is not MethodReference reference)
                             continue;
+
+                        // Android: remove the mod's hardcoded intro skip so the SkipIntro setting controls it
+                        if (reference.DeclaringType.FullName == "StardewValley.Menus.TitleMenu"
+                            && reference.Name == "skipToTitleButtons"
+                            && reference.HasThis
+                            && reference.Parameters.Count == 0)
+                        {
+                            instruction.OpCode = OpCodes.Pop;
+                            instruction.Operand = null;
+                            rewritten = true;
+                            continue;
+                        }
 
                         string key = $"{reference.DeclaringType.FullName}::{reference.Name}";
                         if (!MemberMap.TryGetValue(key, out MethodInfo? replacement))
