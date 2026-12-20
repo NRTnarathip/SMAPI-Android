@@ -79,6 +79,70 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64
   - แก้: ลบทิ้ง หรือครอบ `#if DEBUG` / ใช้ `AndroidLogger.Log` ที่ gate ด้วย adb
   - test: เล่นปกติแล้วดู logcat ว่าไม่มีบรรทัด `Prefix_SaveGame_LogVerbose` ท่วม
 
+## Thread affinity / render thread — 2026-12-20
+
+บริบท/ดีไซน์ล่าสุด: [android-render-thread.md](android-render-thread.md)
+(ย้าย game loop ไป dedicated thread ด้วย `RenderOnUIThread=false` + launcher `RenderThreadTool`
++ `MainThreadDispatcher`; เทียบแนวทางกับ fork `SMAPI-Android-qbhx224` แล้ว)
+
+- [x] **แก้จอขาวหลังโหลด mods** — `MainThreadDispatcher.MainThread` ยังผูก Android UI thread
+  ทำให้ `AssetDataForImage.PatchImage` บน game thread enqueue แล้ว `task.Wait()` ตายตัว
+  - แก้แล้ว (2026-12-20): `MainThreadDispatcher.BindCurrentThread()` +
+    `RunOnMainThread` เรียกตรงเมื่ออยู่ main thread
+  - ทดสอบบน POCO F3: `Title menu ready`, โหลด save `LuckyBig` ปกติ, 0 SMAPI error
+
+- [x] **[สำคัญสุด] ย้ายการ bind game thread ให้เป็นแหล่งเดียว — Harmony prefix `Game.DoInitialize` + `Game.DoUpdate` ฝั่ง SMAPI**
+  - ทำแล้ว (2026-12-20):
+    - เพิ่ม `src/SMAPI/Android/Threading/GameThreadAffinity.cs` — `[HarmonyPatch]` prefix
+      `Game.DoInitialize` + `Game.DoUpdate` → `MainThreadDispatcher.BindCurrentThread()`
+      (log `Android game thread bound: N.` ครั้งเดียวตอน bind/rebind)
+    - `Game1.IsOnMainThread()` patch ย้ายจาก launcher `RenderThreadTool` มาไว้ใน
+      `GameThreadAffinity` (ใช้ `MainThreadDispatcher.IsOnMainThread` ตัวเดียว) — ไม่มี patch ซ้ำ
+    - ลบการเรียก `BindCurrentThread()` ที่กระจาย 3 จุด
+      (`GameUpdateDispatcher.Update`, `SCore.Android.cs` 2 handler) ออก
+    - launcher `RenderThreadTool.cs` เหลือ patch เดียว (`MonoGameAndroidGameView.Run` →
+      `Resume()`) — ต้อง rebuild/install launcher APK Dev ด้วย
+  - test แล้วบน POCO F3: launcher Dev ใหม่ + SMAPI build ใหม่ → `RenderOnUIThread=False`,
+    `RenderThreadTool: Resume() before Run()`, `Android game thread bound: 10.` (1 ครั้ง),
+    `Loaded 10 mods`, `Title menu ready` ~27 วิ (launch แรกหลังติดตั้ง APK),
+    โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error, ไม่มี `Warning!! you are try to patchImage`
+
+- [ ] **[สำคัญสุด] `MainThreadDispatcher` ใช้ `Volatile.Read/Write`**
+  - ปัจจุบัน `MainThread`/`MainThreadId` เป็น field ธรรมดา — ARM64 (weak memory model)
+    game thread เขียนแล้ว background thread (เช่น `Load_LoadForNewGame`) อาจเห็นค่าเก่า
+  - แก้: `Volatile.Read/Write` (หรือ `Interlocked`) แบบ `AndroidThreadAffinity` ของ qbhx224
+  - test: glean/build ปกติ + ทดสอบโหลด save ซ้ำหลายรอบ
+
+- [ ] **[ควรแก้] `GameUpdateDispatcher` thread-safe + per-callback try/catch**
+  - `pendingAdditions`/`pendingRemovals` เป็น `Queue<T>` (ไม่ thread-safe) แต่มี `Subscribe`
+    ระหว่างรัน (`AndroidAudioCueManager`, `SaveLoadCoordinator.Begin`) → race ได้ถ้าเรียกจาก background
+  - `Update()` ไม่มี try/catch ต่อ callback → ตัวเดียว throw ทำให้ callback ที่เหลือถูกข้าม
+  - แก้: `ConcurrentQueue` หรือ `CopyOnWriteCallbacks<T>` + try/catch log ต่อ callback
+  - test: subscribe/unsubscribe ขณะเกมรัน + ใส่ callback ที่ throw แล้วเกมไม่พัง
+
+- [ ] **[ควรแก้] `LauncherInfo` null-safe + `LongVersionCode` + version parse fallback**
+  - `src/SMAPI/Android/Platform/LauncherInfo.cs`: `new(Package.VersionName)` → NRE ถ้า
+    `Package` null, `FormatException` ถ้า VersionName มี suffix; ใช้ `VersionCode` เก่า (CA1422)
+  - ถูกเรียกใน `LogIntro` ตอน startup — throw แล้ว SMAPI start ไม่ขึ้น
+  - แก้: port แนว `AndroidHostAppInfo` (null-safe, `Build.VERSION.SdkInt >= P ?
+    LongVersionCode : VersionCode`, `Version.TryParse` fallback `0.0`)
+  - test: log `Launcher v... - ...` ขึ้นปกติ
+
+- [ ] **[ควรแก้] `AndroidLog.IsAdbEnabled` re-poll**
+  - `static readonly` อ่าน `Settings.Global.AdbEnabled` ครั้งเดียวตอน class load →
+    เปิด/ปิด USB debugging ระหว่างแอปรันไม่เปลี่ยนจน restart
+  - แก้: poll ใหม่ทุก ~10 วิ (แบบ `AndroidLogSink` qbhx224) หรือเช็กตอน toggle settings
+
+- [ ] **[ไม่จำเป็น / ไว้ทีหลัง]**
+  - Log throttle (~24/วิ + priority bypass + `--adb-log-limit`) ใน `AndroidLog` — ช่วย perf
+    ตอนโหลด (~0.5–1 วิ) แต่ทำเป็น setting ปิด default เพื่อไม่เสีย full logcat ที่ใช้วัด timing
+  - เรียก `gameView.Resume()` ก่อน `Game.Run()` ใน `SCore.cs` แทน Harmony patch
+    `MonoGameAndroidGameView.Run` (เรียบกว่า แต่แตะ upstream ไฟล์เพิ่ม)
+  - `AndroidHostActivity` overlay hooks (`ReportStartupProgress`, `SetLoadingInputBlocked`) —
+    ข้ามได้ เพราะเราไม่มี native loading overlay/InputGateTool แล้ว
+  - `AsyncTaskDispatcher` budget 32ms/frame — พิจารณา 8ms/configurable ถ้าเจอ frame drop
+    ตอน cue attach; 32ms ปัจจุบัน drain เร็วกว่า
+
 ## P1 — reliability / thread safety
 
 - [ ] **`AndroidGameLoopManager.cs`**
