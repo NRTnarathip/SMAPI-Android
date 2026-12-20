@@ -19,6 +19,7 @@ internal static class VersionOverlay
     private static List<string>? lines;
     private static float lineHeight;
     private static bool skipIntro;
+    private static TitleMenu? lastLoggedReadyTitleMenu;
 
     /// <summary>Start drawing the overlay on the title screen.</summary>
     internal static void Initialize()
@@ -36,10 +37,29 @@ internal static class VersionOverlay
         else if (step == RenderSteps.Overlays)
         {
             var titleMenu = Game1.activeClickableMenu as TitleMenu;
+            if (titleMenu is null)
+            {
+                lastLoggedReadyTitleMenu = null;
+                return;
+            }
 
             // WIP: fixes a bug where the screen stays white
-            if (skipIntro && titleMenu != null && TitleMenu.subMenu == null && titleMenu.birds.Count > 0)
+            if (skipIntro && TitleMenu.subMenu == null && titleMenu.birds.Count > 0)
                 titleMenu.skipToTitleButtons();
+
+            // log once when the intro finished and the Load/New Game buttons are clickable
+            if (!ReferenceEquals(lastLoggedReadyTitleMenu, titleMenu)
+                && TitleMenu.subMenu is null
+                && titleMenu.titleInPosition
+                && titleMenu.buttonsToShow >= TitleMenu.numberOfButtons
+                && !titleMenu.isTransitioningButtons
+                && !titleMenu.transitioningCharacterCreationMenu
+                && titleMenu.logoFadeTimer <= 0
+                && titleMenu.fadeFromWhiteTimer <= 0)
+            {
+                lastLoggedReadyTitleMenu = titleMenu;
+                SCore.Instance?.SMAPIMonitor.Log("Title menu ready: Load/New Game buttons are available.", LogLevel.Info);
+            }
         }
     }
 
