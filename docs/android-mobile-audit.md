@@ -128,18 +128,27 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64
     `Android game thread bound: 13.`, โหลด save `LuckyBig` → farmhouse ปกติ, 0 SMAPI error
     (ยังไม่ได้จำลอง callback ที่ throw บนเครื่อง — verify ด้วย code review)
 
-- [ ] **[ควรแก้] `LauncherInfo` null-safe + `LongVersionCode` + version parse fallback**
-  - `src/SMAPI/Android/Platform/LauncherInfo.cs`: `new(Package.VersionName)` → NRE ถ้า
+- [x] **[ควรแก้] `LauncherInfo` null-safe + `LongVersionCode` + version parse fallback**
+  - เดิม `src/SMAPI/Android/Platform/LauncherInfo.cs`: `new(Package.VersionName)` → NRE ถ้า
     `Package` null, `FormatException` ถ้า VersionName มี suffix; ใช้ `VersionCode` เก่า (CA1422)
   - ถูกเรียกใน `LogIntro` ตอน startup — throw แล้ว SMAPI start ไม่ขึ้น
-  - แก้: port แนว `AndroidHostAppInfo` (null-safe, `Build.VERSION.SdkInt >= P ?
-    LongVersionCode : VersionCode`, `Version.TryParse` fallback `0.0`)
-  - test: log `Launcher v... - ...` ขึ้นปกติ
+  - ทำแล้ว (2026-12-20): `Package` เป็น `PackageInfo?`, `CurrentBuild` ใช้ `LongVersionCode`
+    บน API 28+ (พร้อม `#pragma warning disable CA1422` เฉพาะ branch เดิม) หรือ 0 ถ้า null,
+    `CurrentVersion` ใช้ `Version.TryParse` ตัด suffix (`-`/`+`/ช่องว่าง) fallback `0.0`,
+    `GetPackage` รับ `string?` + null guard
+  - test แล้วบน POCO F3: build 0 errors (ไม่เหลือ warning LauncherInfo/CA1422),
+    log `[INFO SMAPI] Launcher v2.3.0 - 1797783850`, `Title menu ready`, 0 SMAPI error
 
-- [ ] **[ควรแก้] `AndroidLog.IsAdbEnabled` re-poll**
-  - `static readonly` อ่าน `Settings.Global.AdbEnabled` ครั้งเดียวตอน class load →
+- [x] **[ควรแก้] `AndroidLog.IsAdbEnabled` re-poll**
+  - เดิม `static readonly` อ่าน `Settings.Global.AdbEnabled` ครั้งเดียวตอน class load →
     เปิด/ปิด USB debugging ระหว่างแอปรันไม่เปลี่ยนจน restart
-  - แก้: poll ใหม่ทุก ~10 วิ (แบบ `AndroidLogSink` qbhx224) หรือเช็กตอน toggle settings
+  - ทำแล้ว (2026-12-20): `IsAdbEnabled` เป็น property ที่ poll `AdbEnabled` ซ้ำทุก 10 วิ
+    (`Environment.TickCount64` + `Volatile`), `QueryAdbEnabled` เก็บค่าเดิมถ้าอ่านไม่ได้,
+    และเมื่อ ADB เปิดระหว่างรันจะ set `global::Log.enabled = true` (game `StardewValley` global
+    `Log` — ตัวเดียวกับที่ `AndroidBootstrap.Initialize` ใช้) ให้ logcat mirror กลับมาทำงาน
+  - test แล้วบน POCO F3: build 0 errors, push DLL + launch → `Launcher v2.3.0 - ...`,
+    `Android game thread bound: 13.`, `Loaded 10 mods`, `Title menu ready`, logcat มี
+    `SMAPI-Tag` 638 บรรทัดสำหรับ pid นั้น, 0 SMAPI error
 
 - [ ] **[ไม่จำเป็น / ไว้ทีหลัง]**
   - Log throttle (~24/วิ + priority bypass + `--adb-log-limit`) ใน `AndroidLog` — ช่วย perf
