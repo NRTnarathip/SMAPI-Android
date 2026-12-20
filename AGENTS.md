@@ -129,8 +129,8 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 
 ## Skill: Deploy + test บนเครื่อง (ลำดับมาตรฐาน — ใช้ path เดียวกับ F6)
 
-**ทางหลัก = โค้ด path เดียวกับ Shift+F6 ใน Visual Studio** — อย่าใช้ mobile-mcp หรือ
-screenshot + tap เพื่อ start game (ช้า); ใช้ script/adb ตรง ๆ ข้างล่าง
+**ทางหลัก = โค้ด path เดียวกับ Shift+F6 ใน Visual Studio** — อย่าใช้การ tap/screenshot เพื่อ start game (ช้า);
+ใช้ script/adb ตรง ๆ ข้างล่าง `mobile-mcp` ใช้สำหรับ **ตรวจหน้าจอ/แตะจอ/ปัดจอ** เท่านั้น
 
 ใน Visual Studio: target `AndroidDeployAndPlay` (`Directory.Build.targets`) รัน `AfterTargets="Build"`
 เฉพาะ project SMAPI + config `Android` — เรียก
@@ -158,7 +158,11 @@ dotnet build src/SMAPI/SMAPI.csproj `
 - `push-smapi.ps1` flags: `-Configuration` (default `Android`), `-Platform` (`ARM64`),
   `-PackageName` (`abc.smapi.gameloader`), `-Adb`, `-DllPath`, `-StopApp`, `-PlayGame`
   (ถ้าไม่ใช้ script: `adb push "src/SMAPI/bin/Arm64/Android/StardewModdingAPI.dll" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/Stardew Assemblies/StardewModdingAPI.dll"` — Git Bash ต้องมี `MSYS_NO_PATHCONV=1` และ quote path)
-- ใช้ mobile-mcp + screenshot/tap เฉพาะงาน UI ของ launcher ที่ต้องดูหน้าจอจริง (ดู § ถัดไป)
+- **ตรวจหน้าจอ/แตะจอ/ปัดจอ ให้ใช้ mobile-mcp** (`mobile_take_screenshot`,
+  `mobile_list_elements_on_screen`, `mobile_click_on_screen_at_coordinates`,
+  `mobile_drag_on_screen`, `mobile_swipe_on_screen`) แทน `adb exec-out screencap` /
+  `adb shell input tap` / `adb shell input swipe` — adb ใช้เฉพาะ shell/log/push/pull/dumpsys/broadcast
+  (ดู § ตรวจหน้าจอ/แตะจอ ด้วย mobile-mcp ด้านล่าง)
 
 ### adb ผ่าน Wi-Fi (ไม่ต้องต่อ USB)
 
@@ -190,7 +194,25 @@ DLL ที่ launcher โหลดจริง: `/storage/emulated/0/Android/da
 
 ---
 
-## Skill: รันแอป + ทดสอบเกม (Adb Bridge เป็นหลัก, mobile-mcp เฉพาะ UI launcher)
+## Skill: รันแอป + ทดสอบเกม (Adb Bridge สำหรับ start/log, mobile-mcp สำหรับหน้าจอ/แตะจอ)
+
+### ตรวจหน้าจอ/แตะจอ ด้วย mobile-mcp (ใช้ทุกครั้งที่ต้องดูหรือกดหน้าจอ)
+
+**ห้ามใช้ `adb exec-out screencap` หรือ `adb shell input tap/swipe` เป็นหลัก** — ให้ใช้ mobile-mcp แทน
+เพราะได้ภาพ/พิกัดที่แม่นกว่าและไม่ต้องเดาพิกัดจากภาพ adb:
+
+- ดูหน้าจอ: `mobile_take_screenshot` (หรือ `mobile_save_screenshot` ถ้าอยากเก็บไฟล์)
+  — ภาพที่ได้อาจย่อขนาด ให้คูณสเกลตามข้อความ "Screen coordinates are WxH" ก่อน tap
+- แตะ: `mobile_click_on_screen_at_coordinates` (ถ้ามี view hierarchy ใช้ `ref` จาก
+  `mobile_list_elements_on_screen` ก่อน) — เกม Stardew เป็น canvas ล้วน `list_elements` มักว่าง
+  ให้ใช้พิกัดจาก screenshot แทน
+- ปัด/ลาก: `mobile_drag_on_screen` หรือ `mobile_swipe_on_screen`
+- ต้องส่ง `device` ทุก call — เครื่องทดสอบปัจจุบัน: POCO F3 (Android 13, arm64), id `2cd8cc45`
+  (ดูด้วย `mobile_list_available_devices`; เซสชัน landscape ใช้พิกัดตาม `mobile_get_screen_size`)
+- mobile-mcp ตั้งค่าระดับ user (`~/.zcode/cli/config.json`) — ถ้า tool ไม่ถูก expose ในเซสชัน
+  ใช้ stdio client ยิง JSON-RPC ไปที่ `npx -y @mobilenext/mobile-mcp@latest` ได้
+- adb ยังใช้สำหรับ: `push-smapi.ps1`, อ่าน/ดึง log (`SMAPI-latest.txt`), `dumpsys activity`,
+  `am broadcast` (Adb Bridge), `pidof`/`dumpsys battery`/`/proc` สำหรับวัด CPU-แบต
 
 ### 1) เริ่มเกม — ใช้ F6 path / Adb Bridge (ไม่ใช้ MCP tap/screenshot)
 
@@ -225,6 +247,14 @@ adb shell 'tail -n 30 "/storage/emulated/0/Android/data/abc.smapi.gameloader/fil
 
 Play Game จะ return `starting_game` ทันที แต่เกมโหลดต่อใน background — รอแล้วตรวจซ้ำ
 
+- **รอ title menu พร้อมกด Load/New Game**: poll SMAPI log จนเจอบรรทัด
+  `Title menu ready: Load/New Game buttons are available.` (พิมพ์ครั้งเดียวต่อ TitleMenu หลัง intro
+  จบและปุ่ม interactive — ปกติ ~12–15 วิหลัง Play Game) แล้วค่อยแตะ Load — อย่า sleep ตาบอด
+  ```bash
+  adb shell 'grep -q "Title menu ready" "/storage/emulated/0/Android/data/abc.smapi.gameloader/files/ErrorLogs/SMAPI-latest.txt"'
+  ```
+  แล้วยืนยันหน้าจอด้วย `mobile_take_screenshot` ก่อน/หลังแตะทุกครั้ง
+
 ### 3) อ่าน log
 
 - SMAPI log บนเครื่อง:
@@ -238,10 +268,12 @@ Play Game จะ return `starting_game` ทันที แต่เกมโห
 - ผ่าน mobile-mcp: `mobile_get_device_logs` (filter `process=abc.smapi.gameloader`,
   `tag=AndroidRuntime`, `level=Error`) — เก็บเยอะใช้ `saveTo`
 
-### 4) ทดสอบ UI launcher (ถ้าเกี่ยวกับหน้า launcher — ที่เดียวที่ใช้ mobile-mcp)
+### 4) ทดสอบ UI (launcher และหน้าในเกม) — ใช้ mobile-mcp
 
-ทำตาม `../SMAPI-Android-Launcher/Launcher/AGENTS.md` §5: ใช้ `ref` จาก
-`mobile_list_elements_on_screen` ไม่เดาพิกัด, screenshot ยืนยันทุก action
+ทำตาม `../SMAPI-Android-Launcher/Launcher/AGENTS.md` §5: ใช้ `mobile_take_screenshot` /
+`mobile_list_elements_on_screen` ตรวจหน้าจอ, `mobile_click_on_screen_at_coordinates` /
+`mobile_drag_on_screen` แตะ/ปัดจอ, และยืนยันด้วย screenshot หลังทุก action
+(หลีกเลี่ยง `adb shell input tap`/`screencap` ยกเว้น mobile-mcp ใช้ไม่ได้จริง)
 (เรียก `mobile_list_available_devices` / `mobile_get_screen_size` แล้วส่ง `device` ทุก call —
 เครื่องทดสอบปัจจุบัน: POCO F3 (Android 13, arm64), id ตัวอย่าง `2cd8cc45`)
 
