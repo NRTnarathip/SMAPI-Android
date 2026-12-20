@@ -61,6 +61,12 @@ internal static class ModLoadCoordinator
     /// <summary>Run one queued mod entry method on the main thread, if any is waiting.</summary>
     internal static void RunPendingModEntries()
     {
+        // Wait for the game's threaded init tasks (sounds/serializers) before mods can run.
+        // Mods like SVE wrap AmbientLocationSounds.engine in Entry(), which races with the
+        // background InitializeSounds thread and otherwise captures a null cue.
+        if (!ContentLoadCoordinator.SoundsInitialized || !ContentLoadCoordinator.SerializersInitialized)
+            return;
+
         Task? pending;
         lock (pendingEntriesLock)
             pendingModEntries.TryDequeue(out pending);
