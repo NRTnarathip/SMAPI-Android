@@ -77,7 +77,10 @@ internal partial class SCore
 
             if (Game1.activeClickableMenu != null)
             {
-                ModLoadCoordinator.HideLogOverlay();
+                // keep the log overlay up until the title menu is actually ready: mods like
+                // Content Patcher parse their content packs on the first update tick, which can
+                // freeze the game thread on the title menu's white intro frame (VersionOverlay
+                // hides the overlay once the title buttons are available)
                 SGameRunner.Instance.OnGameUpdating = this.OnGameUpdating;
             }
         }

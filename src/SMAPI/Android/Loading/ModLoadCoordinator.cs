@@ -56,7 +56,14 @@ internal static class ModLoadCoordinator
         }
     }
 
-    private static bool IsOverlayVisible => overlayUsers > 0;
+    private static bool IsOverlayVisible
+    {
+        get
+        {
+            lock (stateLock)
+                return overlayUsers > 0;
+        }
+    }
 
     /// <summary>Run one queued mod entry method on the main thread, if any is waiting.</summary>
     internal static void RunPendingModEntries()
@@ -119,16 +126,29 @@ internal static class ModLoadCoordinator
             isOverlayInitialized = true;
         }
 
+        lock (stateLock)
+        {
+            if (overlayUsers++ > 0)
+                return;
+        }
+
         Monitor.RegisterOnLogImpl(AppendLogLine);
-        overlayUsers++;
         ClearOverlay();
     }
 
     /// <summary>Stop mirroring SMAPI log output onto the game screen.</summary>
     internal static void HideLogOverlay()
     {
+        lock (stateLock)
+        {
+            if (overlayUsers <= 0)
+                return;
+            overlayUsers--;
+            if (overlayUsers > 0)
+                return;
+        }
+
         Monitor.UnregisterOnLogImpl(AppendLogLine);
-        overlayUsers--;
         ClearOverlay();
     }
 

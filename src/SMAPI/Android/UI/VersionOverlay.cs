@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Android.Configuration;
+using StardewModdingAPI.Android.Loading;
 using StardewModdingAPI.Framework;
 using StardewValley;
 using StardewValley.Menus;
@@ -58,6 +59,7 @@ internal static class VersionOverlay
                 && titleMenu.fadeFromWhiteTimer <= 0)
             {
                 lastLoggedReadyTitleMenu = titleMenu;
+                ModLoadCoordinator.HideLogOverlay();
                 SCore.Instance?.SMAPIMonitor.Log("Title menu ready: Load/New Game buttons are available.", LogLevel.Info);
             }
         }
