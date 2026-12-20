@@ -92,6 +92,12 @@ internal class Program
 
         Console.WriteLine("done added smapi-internal");
 
+        //seed default Android settings (.smapi/settings.json is installed under files/, see launcher SMAPIInstaller)
+        Console.WriteLine("try add .smapi/settings.json");
+        string smapiSettingsDir = Path.Combine(smapiOutputDir, ".smapi");
+        Directory.CreateDirectory(smapiSettingsDir);
+        File.Copy(Path.Combine(SMAPIBinDir, "settings.default.json"), Path.Combine(smapiSettingsDir, "settings.json"));
+
 
         //Pack SMAPI-x.x.x.x.zip from directory SMAPI-x.x.x.x
         Directory.CreateDirectory(buildOutputDir);

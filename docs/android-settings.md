@@ -19,11 +19,11 @@ Branch: `sync/4.5.2`
 /storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/settings.json
 ```
 
-ค่าเริ่มต้น:
+ค่าเริ่มต้น (template ที่ ship ไปกับ zip อยู่ที่ `src/SMAPI/Android/Configuration/settings.default.json`):
 
 ```json
 {
-  "Adb": true,
+  "Adb": false,
   "SkipIntro": true,
   "RewriteCache": {
     "Enabled": true,
@@ -33,6 +33,10 @@ Branch: `sync/4.5.2`
 }
 ```
 
+ไฟล์ถูกสร้าง/ติดตั้ง 2 ทาง: pack zip แนบ `.smapi/settings.json` ไว้ด้วยและ launcher
+(`SMAPIInstaller.InstallSMAPIFromZipFile`) แตกไฟล์ไปที่ `files/.smapi/settings.json` **เฉพาะตอนที่ยังไม่มีไฟล์**
+(ไม่ทับค่าที่ผู้ใช้แก้ตอนอัปเดต), และถ้าไม่มีไฟล์อยู่เลย SMAPI จะสร้างด้วยค่า default ตอนเปิดเกมครั้งแรก.
+
 แก้ไฟล์ได้ขณะเกมปิดอยู่; ค่าที่เกี่ยวกับ mod loading / startup จะมีผลตอนเปิดเกมครั้งถัดไป
 
 ---
@@ -41,7 +45,7 @@ Branch: `sync/4.5.2`
 
 | Field | Default | ความหมาย |
 |---|---|---|
-| `Adb` | `true` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
+| `Adb` | `false` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
 | `SkipIntro` | `true` | ข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — ตั้ง `false` เพื่อเล่น intro ปกติ (มีโอกาสเจอจอขาวค้างบน Android) |
 | `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
 | `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |
