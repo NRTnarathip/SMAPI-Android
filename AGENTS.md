@@ -405,4 +405,5 @@ git merge <version>         # เช่น 4.5.2
 - `docs/android-audio-cue-loading.md` — ทำไม audio cue startup เคยช้า + วิธี optimize (decode off main thread)
 - `docs/android-rewrite-cache.md` — cache ผล rewrite mod assembly (`rewrite_cache` command, key, invalidation)
 - `docs/android-settings.md` — `.smapi/settings.json` (`Adb`, `RewriteCache`, `DisabledMods` + `mods` command)
+- `docs/android-content-load-performance.md` — ทำไม Content Patcher/asset load ช้า (~100ms/asset), วัดจาก logcat ms, แผน optimize PNG decode/cache/FixTilesheetPaths/PatchImage
 - `docs/release-notes.md` — upstream changes; `docs/technical/smapi.md` — build/technical docs

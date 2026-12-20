@@ -223,6 +223,9 @@ internal sealed partial class ModContentManager : BaseContentManager
     [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The 'forRawData' parameter is only added for mods which may intercept this method.")]
     private IRawTextureData LoadRawImageData(FileInfo file, bool forRawData)
     {
+#if SMAPI_FOR_ANDROID
+        return StardewModdingAPI.Android.Content.AndroidImageDecoder.LoadRawImageData(file, forRawData); // Android: fast RGBA8888 decode + shared raw cache
+#else
         // load raw data
         int width;
         int height;
@@ -250,6 +253,7 @@ internal sealed partial class ModContentManager : BaseContentManager
         }
 
         return new RawTextureData(width, height, pixels);
+#endif
     }
 
     /// <summary>Load an unpacked image file (<c>.tbin</c> or <c>.tmx</c>).</summary>
@@ -467,7 +471,11 @@ internal sealed partial class ModContentManager : BaseContentManager
         AssetName contentKey = this.Coordinator.ParseAssetName(this.GetContentKeyForTilesheetImageSource(relativePath), allowLocales: false);
         try
         {
+#if SMAPI_FOR_ANDROID
+            this.Coordinator.MainContentManager.LoadLocalized<Texture2D>(contentKey, this.GameContentManager.Language, useCache: true); // Android: prewarm Game1.content cache so the game's later tilesheet load hits it instead of decoding/editing twice
+#else
             this.GameContentManager.LoadLocalized<Texture2D>(contentKey, this.GameContentManager.Language, useCache: true); // no need to bypass cache here, since we're not storing the asset
+#endif
             assetName = contentKey;
             return true;
         }
