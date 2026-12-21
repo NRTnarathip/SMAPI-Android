@@ -10,9 +10,9 @@ internal static partial class EarlyConstants
     public static string ExternalFilesDir { get; } = Application.Context.GetExternalFilesDir(null).AbsolutePath;
 
     /// <summary>The Android-specific patch number appended as the fourth version component.</summary>
-    internal const string AndroidPatchNumber = "1";
+    internal const string AndroidPatchNumber = "2";
 
-    /// <summary>The SMAPI version reported to Android users, e.g. "4.5.2.1".</summary>
+    /// <summary>The SMAPI version reported to Android users, e.g. "4.5.2.2".</summary>
     internal const string RawApiVersionForAndroid = $"{EarlyConstants.RawApiVersion}.{EarlyConstants.AndroidPatchNumber}";
 }
 

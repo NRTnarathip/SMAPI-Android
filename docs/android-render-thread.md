@@ -45,7 +45,7 @@ Branch: `develop` (fork อยู่บน SMAPI 4.5.2)
 
 - `Harmony.PatchAll()`
 - `Assembly.LoadFrom(StardewValley.dll)` / `StardewModdingAPI.dll`
-- `MainActivityPatcher.Apply()`, `NativeLibManager.Loads()`
+- `NativeLibManager.Loads()`
 - เรียก `Program.Main` ผ่าน reflection
 - และ **game loop เอง** (Update/Draw) เพราะ MonoGame `RenderOnUIThread = true` (default)
   → ทุก asset load / mod init / Content Patcher patch วิ่งบน UI thread

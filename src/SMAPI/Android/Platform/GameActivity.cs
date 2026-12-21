@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using StardewModdingAPI.Internal;
 using StardewValley;
@@ -18,11 +19,32 @@ internal static class GameActivity
             if (activity is null)
             {
                 var instanceField = AccessTools.Field(typeof(MainActivity), "instance");
-                activity = instanceField.GetValue(null) as global::Android.App.Activity;
+                activity = instanceField?.GetValue(null) as global::Android.App.Activity;
+                if (activity is null)
+                    activity = ResolveHostActivity();
             }
 
             return activity!;
         }
+    }
+
+    /// <summary>Fallback to the launcher's host activity when MainActivity.instance is unset.</summary>
+    private static global::Android.App.Activity? ResolveHostActivity()
+    {
+        const string hostTypeName = "Launcher.SMAPIActivity, SMAPIGameLoader";
+        var type = Type.GetType(hostTypeName, throwOnError: false);
+        if (type is null)
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType("Launcher.SMAPIActivity", throwOnError: false);
+                if (type is not null)
+                    break;
+            }
+        }
+
+        var instanceProperty = type?.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static);
+        return instanceProperty?.GetValue(null) as global::Android.App.Activity;
     }
 
     /// <summary>Finish the activity, closing the game.</summary>
