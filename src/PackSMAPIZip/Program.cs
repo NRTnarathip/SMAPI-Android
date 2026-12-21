@@ -103,6 +103,7 @@ internal class Program
             {
                 Adb = AndroidSettingsDefaults.Adb,
                 SkipIntro = AndroidSettingsDefaults.SkipIntro,
+                NoMods = AndroidSettingsDefaults.NoMods,
                 RewriteCache = new
                 {
                     Enabled = AndroidSettingsDefaults.RewriteCacheEnabled,

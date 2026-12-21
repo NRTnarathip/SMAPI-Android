@@ -13,6 +13,9 @@ internal static class AndroidSettingsDefaults
     /// <summary>Whether to skip the title-screen intro animation and show the title buttons immediately.</summary>
     public const bool SkipIntro = false;
 
+    /// <summary>Whether to skip loading every mod in the Mods folder.</summary>
+    public const bool NoMods = false;
+
     /// <summary>Whether the rewrite cache is enabled.</summary>
     public const bool RewriteCacheEnabled = true;
 

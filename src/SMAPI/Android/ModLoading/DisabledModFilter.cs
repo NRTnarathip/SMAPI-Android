@@ -15,6 +15,12 @@ internal static class DisabledModFilter
     public static IModMetadata[] Apply(IModMetadata[] mods, IMonitor monitor)
     {
         AndroidSettings settings = AndroidSettings.Current;
+        if (settings.NoMods)
+        {
+            monitor.Log($"  Skipped all {mods.Length} mods (NoMods is enabled in '.smapi/settings.json').");
+            return [];
+        }
+
         if (settings.DisabledMods.Count == 0)
             return mods;
 
