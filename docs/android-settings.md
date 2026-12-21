@@ -20,7 +20,7 @@ Branch: `sync/4.5.2`
 ```
 
 ค่าเริ่มต้น (single source of truth อยู่ที่ `src/SMAPI/Android/Configuration/AndroidSettingsDefaults.cs` —
-ทั้ง `AndroidSettings` และ `PackSMAPIZip` ใช้ค่าจากคลาสนี้; packer generate `.smapi/settings.json` ด้วย `AndroidSettingsDefaults.GetJson()`):
+ทั้ง `AndroidSettings` และ `PackSMAPIZip` ใช้ค่าจากคลาสนี้; packer serialize `.smapi/settings.json` ด้วย `System.Text.Json` จากค่าเหล่านี้):
 
 ```json
 {

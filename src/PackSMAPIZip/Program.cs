@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Reflection;
 using System.Reflection.Metadata;
+using System.Text.Json;
 using Mono.Cecil;
 using PackSMAPIZip;
 using StardewModdingAPI.Android.Configuration;
@@ -97,7 +98,21 @@ internal class Program
         Console.WriteLine("try add .smapi/settings.json");
         string smapiSettingsDir = Path.Combine(smapiOutputDir, ".smapi");
         Directory.CreateDirectory(smapiSettingsDir);
-        File.WriteAllText(Path.Combine(smapiSettingsDir, "settings.json"), AndroidSettingsDefaults.GetJson());
+        string settingsJson = JsonSerializer.Serialize(
+            new
+            {
+                Adb = AndroidSettingsDefaults.Adb,
+                SkipIntro = AndroidSettingsDefaults.SkipIntro,
+                RewriteCache = new
+                {
+                    Enabled = AndroidSettingsDefaults.RewriteCacheEnabled,
+                    MaxSizeBytes = AndroidSettingsDefaults.RewriteCacheMaxSizeBytes
+                },
+                DisabledMods = Array.Empty<string>()
+            },
+            new JsonSerializerOptions { WriteIndented = true }
+        );
+        File.WriteAllText(Path.Combine(smapiSettingsDir, "settings.json"), settingsJson);
 
 
         //Pack SMAPI-x.x.x.x.zip from directory SMAPI-x.x.x.x
