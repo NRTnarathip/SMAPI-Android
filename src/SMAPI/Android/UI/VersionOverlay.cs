@@ -16,11 +16,21 @@ internal static class VersionOverlay
 {
     private static readonly Color ShadowColor = Color.Black;
 
+    /// <summary>A gap between title renders longer than this means the game thread stalled (e.g. mod content parsing).</summary>
+    private const long TitleRenderStallMs = 250;
+
+    /// <summary>How long the title intro must render smoothly before the loading overlay is hidden.</summary>
+    private const long TitleIntroSmoothMs = 750;
+
     private static SpriteFont? font;
     private static List<string>? lines;
     private static float lineHeight;
     private static bool skipIntro;
     private static TitleMenu? lastLoggedReadyTitleMenu;
+    private static TitleMenu? trackedTitleMenu;
+    private static long lastTitleRenderMs;
+    private static long smoothTitleRenderStartMs;
+    private static bool hidOverlayForIntro;
 
     /// <summary>Start drawing the overlay on the title screen.</summary>
     internal static void Initialize()
@@ -41,12 +51,15 @@ internal static class VersionOverlay
             if (titleMenu is null)
             {
                 lastLoggedReadyTitleMenu = null;
+                trackedTitleMenu = null;
                 return;
             }
 
             // WIP: fixes a bug where the screen stays white
             if (skipIntro && TitleMenu.subMenu == null && titleMenu.birds.Count > 0)
                 titleMenu.skipToTitleButtons();
+
+            TrackTitleIntro(titleMenu);
 
             // log once when the intro finished and the Load/New Game buttons are clickable
             if (!ReferenceEquals(lastLoggedReadyTitleMenu, titleMenu)
@@ -62,6 +75,35 @@ internal static class VersionOverlay
                 ModLoadCoordinator.HideLogOverlay();
                 SCore.Instance?.SMAPIMonitor.Log("Title menu ready: Load/New Game buttons are available.", LogLevel.Info);
             }
+        }
+    }
+
+    /// <summary>Hide the mod-loading overlay once the title intro is actually running, so the intro is visible.</summary>
+    /// <param name="titleMenu">The active title menu.</param>
+    private static void TrackTitleIntro(TitleMenu titleMenu)
+    {
+        long now = Environment.TickCount64;
+        if (!ReferenceEquals(trackedTitleMenu, titleMenu))
+        {
+            trackedTitleMenu = titleMenu;
+            smoothTitleRenderStartMs = now;
+            hidOverlayForIntro = false;
+        }
+        else if (now - lastTitleRenderMs > TitleRenderStallMs)
+        {
+            // the game thread was blocked (e.g. a mod parsing content at startup); wait for smooth
+            // rendering before uncovering the intro, otherwise the frozen frame shows instead
+            smoothTitleRenderStartMs = now;
+        }
+        lastTitleRenderMs = now;
+
+        if (!hidOverlayForIntro
+            && titleMenu.logoFadeTimer > 0
+            && now - smoothTitleRenderStartMs >= TitleIntroSmoothMs)
+        {
+            hidOverlayForIntro = true;
+            ModLoadCoordinator.HideLogOverlay();
+            SCore.Instance?.SMAPIMonitor.Log("Title intro started: hiding the mod loading overlay.", LogLevel.Trace);
         }
     }
 

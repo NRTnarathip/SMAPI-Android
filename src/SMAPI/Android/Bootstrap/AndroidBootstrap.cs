@@ -94,13 +94,24 @@ internal static class AndroidBootstrap
     }
 
     /// <summary>Skip the game's emergency-save prompt, which the launcher can't display.</summary>
-    /// <param name="result">Always <c>false</c>, since the check is skipped.</param>
+    /// <param name="__result">Always <c>false</c>, since the check is skipped.</param>
     /// <returns><c>false</c> to skip the original method.</returns>
     [HarmonyPatch(typeof(TitleMenu), nameof(TitleMenu.checkForAndLoadEmergencySave))]
     [HarmonyPrefix]
     private static bool SkipEmergencySavePrompt(ref bool __result)
     {
         TitleMenu.PromptedEmergencySave = true;
+        __result = false;
+        return false;
+    }
+
+    /// <summary>Skip loading the game's emergency save from the title splash and options page, since SMAPI disables emergency saves on Android.</summary>
+    /// <param name="__result">Always <c>false</c>, since the check is skipped.</param>
+    /// <returns><c>false</c> to skip the original method.</returns>
+    [HarmonyPatch(typeof(StardewValley.SaveGame), nameof(StardewValley.SaveGame.checkForAndLoadEmergencySave))]
+    [HarmonyPrefix]
+    private static bool SkipSaveGameEmergencySavePrompt(ref bool __result)
+    {
         __result = false;
         return false;
     }
