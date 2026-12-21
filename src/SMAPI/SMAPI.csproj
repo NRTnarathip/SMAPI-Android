@@ -105,8 +105,7 @@
     <Content Include="SMAPI.config.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\SMAPI.Web\wwwroot\SMAPI.blacklist.json" Link="SMAPI.blacklist.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\SMAPI.Web\wwwroot\SMAPI.metadata.json" Link="SMAPI.metadata.json" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Android: default .smapi/settings.json shipped in the packed zip -->
-    <Content Include="Android\Configuration\settings.default.json" Link="settings.default.json" CopyToOutputDirectory="PreserveNewest" Condition="'$(Configuration)' == 'Android'" />
+    <!-- Android: .smapi/settings.json is generated from AndroidSettingsDefaults by PackSMAPIZip -->
 
     <None Update="i18n\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="steam_appid.txt" CopyToOutputDirectory="PreserveNewest" />

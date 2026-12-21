@@ -6,10 +6,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ApplicationIcon>icon.ico</ApplicationIcon>
+    <!-- compile the shared Android settings defaults so the packed settings.json is generated from the same constants -->
+    <DefineConstants>$(DefineConstants);SMAPI_FOR_ANDROID</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <Content Include="icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\SMAPI\Android\Configuration\AndroidSettingsDefaults.cs" Link="AndroidSettingsDefaults.cs" />
   </ItemGroup>
 
   <ItemGroup>

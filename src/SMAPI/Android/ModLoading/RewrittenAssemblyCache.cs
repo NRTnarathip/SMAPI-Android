@@ -31,7 +31,7 @@ internal sealed class RewrittenAssemblyCache
     private const int FormatVersion = 1;
 
     /// <summary>The default maximum size of the cache, after which the oldest entries are deleted.</summary>
-    private const long DefaultMaxSizeBytes = AndroidSettings.DefaultRewriteCacheMaxSizeBytes;
+    private const long DefaultMaxSizeBytes = AndroidSettingsDefaults.RewriteCacheMaxSizeBytes;
 
     /// <summary>An environment variable which disables the cache when set, for troubleshooting.</summary>
     private const string DisableEnvironmentVariable = "SMAPI_NO_REWRITE_CACHE";

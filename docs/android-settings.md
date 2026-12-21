@@ -19,12 +19,13 @@ Branch: `sync/4.5.2`
 /storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/settings.json
 ```
 
-ค่าเริ่มต้น (template ที่ ship ไปกับ zip อยู่ที่ `src/SMAPI/Android/Configuration/settings.default.json`):
+ค่าเริ่มต้น (single source of truth อยู่ที่ `src/SMAPI/Android/Configuration/AndroidSettingsDefaults.cs` —
+ทั้ง `AndroidSettings` และ `PackSMAPIZip` ใช้ค่าจากคลาสนี้; packer generate `.smapi/settings.json` ด้วย `AndroidSettingsDefaults.GetJson()`):
 
 ```json
 {
   "Adb": false,
-  "SkipIntro": true,
+  "SkipIntro": false,
   "RewriteCache": {
     "Enabled": true,
     "MaxSizeBytes": 536870912
@@ -46,7 +47,7 @@ Branch: `sync/4.5.2`
 | Field | Default | ความหมาย |
 |---|---|---|
 | `Adb` | `false` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
-| `SkipIntro` | `true` | ข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — ตั้ง `false` เพื่อเล่น intro ปกติ (มีโอกาสเจอจอขาวค้างบน Android) |
+| `SkipIntro` | `false` | ตั้ง `true` เพื่อข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — default เล่น intro ปกติ |
 | `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
 | `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |
 | `DisabledMods` | `[]` | รายการ mod ที่ให้ข้ามตอน load |

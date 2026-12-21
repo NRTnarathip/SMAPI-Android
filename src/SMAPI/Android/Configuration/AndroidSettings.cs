@@ -19,9 +19,6 @@ internal sealed class AndroidSettings
     /*********
     ** Fields
     *********/
-    /// <summary>The default maximum rewrite-cache size (512 MiB).</summary>
-    internal const long DefaultRewriteCacheMaxSizeBytes = 512L * 1024 * 1024;
-
     /// <summary>Synchronizes access to <see cref="Instance"/> and file writes.</summary>
     private static readonly object SyncRoot = new();
 
@@ -45,10 +42,10 @@ internal sealed class AndroidSettings
     private static string LegacyRewriteCacheSettingsPath => Path.Combine(DirectoryPath, "rewrite-cache", "settings.json");
 
     /// <summary>Whether to enable the ADB integration (logcat mirroring and the console command bridge).</summary>
-    public bool Adb { get; set; } = false;
+    public bool Adb { get; set; } = AndroidSettingsDefaults.Adb;
 
     /// <summary>Whether to skip the title-screen intro animation and show the title buttons immediately.</summary>
-    public bool SkipIntro { get; set; } = true;
+    public bool SkipIntro { get; set; } = AndroidSettingsDefaults.SkipIntro;
 
     /// <summary>The rewrite-cache settings.</summary>
     public RewriteCacheSettings RewriteCache { get; set; } = new();
@@ -284,9 +281,9 @@ internal sealed class AndroidSettings
 internal sealed class RewriteCacheSettings
 {
     /// <summary>Whether the cache is enabled.</summary>
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; } = AndroidSettingsDefaults.RewriteCacheEnabled;
 
     /// <summary>The maximum cache size in bytes; zero or negative uses the default.</summary>
-    public long MaxSizeBytes { get; set; } = AndroidSettings.DefaultRewriteCacheMaxSizeBytes;
+    public long MaxSizeBytes { get; set; } = AndroidSettingsDefaults.RewriteCacheMaxSizeBytes;
 }
 #endif

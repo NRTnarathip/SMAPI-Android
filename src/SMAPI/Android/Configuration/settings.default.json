@@ -1,9 +1,0 @@
-{
-  "Adb": false,
-  "SkipIntro": true,
-  "RewriteCache": {
-    "Enabled": true,
-    "MaxSizeBytes": 536870912
-  },
-  "DisabledMods": []
-}
