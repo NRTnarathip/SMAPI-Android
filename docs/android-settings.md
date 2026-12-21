@@ -1,6 +1,6 @@
 # Android — SMAPI settings (`.smapi/settings.json`)
 
-อัปเดต: 2026-12-14
+อัปเดต: 2026-12-22
 Branch: `sync/4.5.2`
 ไฟล์ที่เกี่ยวข้อง:
 `src/SMAPI/Android/Configuration/AndroidSettings.cs`,
@@ -36,8 +36,15 @@ Branch: `sync/4.5.2`
 ```
 
 ไฟล์ถูกสร้าง/ติดตั้ง 2 ทาง: pack zip แนบ `.smapi/settings.json` ไว้ด้วยและ launcher
-(`SMAPIInstaller.InstallSMAPIFromZipFile`) แตกไฟล์ไปที่ `files/.smapi/settings.json` **เฉพาะตอนที่ยังไม่มีไฟล์**
-(ไม่ทับค่าที่ผู้ใช้แก้ตอนอัปเดต), และถ้าไม่มีไฟล์อยู่เลย SMAPI จะสร้างด้วยค่า default ตอนเปิดเกมครั้งแรก.
+(`SMAPIInstaller.InstallSMAPIFromZipFile`) จัดการที่ `files/.smapi/settings.json`:
+- ถ้ายังไม่มีไฟล์ → แตก template จาก zip ลงไป
+- ถ้ามีไฟล์อยู่แล้ว → merge แบบ root-level: key ที่ชื่อและ JSON type ตรงกันเก็บค่าเดิม
+  (`DisabledMods`, `RewriteCache` ทั้ง object), key ใหม่ได้ default จาก zip, key เก่าที่
+  template ไม่มีถูกตัดออก, type ไม่ตรงใช้ default ใหม่ — เก็บไฟล์เดิมเป็น `settings.json.bak`
+  ก่อนเขียนทับแบบ atomic
+- ถ้าไฟล์เดิม parse ไม่ได้ → backup เป็น `settings.json.bak` แล้วเขียน template ใหม่
+
+และถ้าไม่มีไฟล์อยู่เลย SMAPI จะสร้างด้วยค่า default ตอนเปิดเกมครั้งแรก.
 
 แก้ไฟล์ได้ขณะเกมปิดอยู่; ค่าที่เกี่ยวกับ mod loading / startup จะมีผลตอนเปิดเกมครั้งถัดไป
 
