@@ -270,7 +270,7 @@ internal class LogManager : IDisposable
         // log platform
 #if SMAPI_FOR_ANDROID
         {
-            var smapiBuild = AndroidBuildInfo.BuildCode;
+            var smapiBuild = AndroidBuildInfo.CommitLabel;
             this.Monitor.Log($"SMAPI v{Constants.ApiVersionForAndroid} - {smapiBuild}" +
                 $" with Stardew Valley {Game1.GetVersionString()}" +
                 $" on {EnvironmentUtility.GetFriendlyPlatformName(Constants.Platform)}", LogLevel.Info);

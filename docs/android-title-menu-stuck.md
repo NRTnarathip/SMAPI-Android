@@ -214,7 +214,7 @@ TaskTool.NewLine("Redirected MainActivity to SMAPIActivity");
   `SMAPIActivity` (import reference `typeof(SMAPIActivity)`)
 - log ที่เห็นตอน rewrite: `Redirected IsDoingStorageMigration accesses to SMAPIActivity: 6`
 - ต้อง rebuild + install launcher APK (`tools.cmd build dev` → `tools.cmd install dev`);
-  build code ใหม่ทำให้ `GameCloner` extract + rewrite `StardewValley.dll` ใหม่เอง
+  launcher build code ใหม่ทำให้ `GameCloner` extract + rewrite `StardewValley.dll` ใหม่เอง
 - verify: 6/6 launch (1 initial + 5 loop) ที่ `SkipIntro: false` ได้ `Title menu ready`
   ทุกครั้ง (~22 วิหลัง `setGameMode`), `SMAPI-latest.txt` 0 errors, screenshot เห็น
   New/Load buttons
@@ -307,7 +307,7 @@ TaskTool.NewLine("Redirected MainActivity to SMAPIActivity");
 - **ห้ามเข้าถึง field `IsDoingStorageMigration` จาก SMAPI โดยตรง** (crash Confirmed:
   SIGSEGV in Mono); ถ้าต้องเช็กค่าจริงให้ใช้ reflection อย่างระวัง หรือดีกว่าคือไม่แตะ
 - ตอนเจอค้างครั้งแรก (01:39) ยังไม่มี probe และ build เดิมเป็น buildcode `1797791917`
-  (ก่อน commit `3aa8a3d7`); หลัง rebuild ปัจจุบัน (`3aa8a3d7` + probe → revert) อาการ
+  (Unix timestamp แบบเดิม ก่อนเปลี่ยนมาใช้ git commit label; ก่อน commit `3aa8a3d7`); หลัง rebuild ปัจจุบัน (`3aa8a3d7` + probe → revert) อาการ
   เดิม reproduce ได้ที่ 01:54 ด้วย probe → ยืนยันว่าไม่เกี่ยวกับ VirtualKeyboard fix
   (`VirtualKeyboard` ถูก disable อยู่)
 

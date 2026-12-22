@@ -36,11 +36,21 @@ internal class SMAPIAndroidBuildTool
     }
 
 
-    public long GetBuildCode()
+    /// <summary>Get the git commit hash recorded in the assembly (older assemblies recorded the build time in BuildCode).</summary>
+    public string GetCommitHash()
     {
-        string buildCode = this.ReadConstant(this.SMAPIAndroidBuild_TypeDef, "BuildCode") as string
-            ?? throw new InvalidOperationException("BuildCode constant is missing from the SMAPI assembly.");
-        return long.Parse(buildCode);
+        FieldDefinition? field = this.SMAPIAndroidBuild_TypeDef.Fields
+            .SingleOrDefault(p => p.Name == "CommitHash")
+            ?? this.SMAPIAndroidBuild_TypeDef.Fields.SingleOrDefault(p => p.Name == "BuildCode");
+        return field?.Constant as string
+            ?? throw new InvalidOperationException("CommitHash constant is missing from the SMAPI assembly.");
+    }
+
+    /// <summary>Get whether the assembly was built from a working tree with uncommitted changes.</summary>
+    public bool IsDirty()
+    {
+        return this.SMAPIAndroidBuild_TypeDef.Fields
+            .SingleOrDefault(p => p.Name == "IsDirty")?.Constant is bool isDirty && isDirty;
     }
 
     /// <summary>Get the build type recorded in the assembly: <c>Release</c> or <c>Debug</c>.</summary>

@@ -122,10 +122,14 @@ internal class Program
         string outputZipFilePath = Path.Combine(buildOutputDir, outputSMAPIZipFileName + ".zip");
         string stardewModdingAPIFilePath = Path.Combine(SMAPIBinDir, StardewModdingAPIFileName);
         var buildTool = new SMAPIAndroidBuildTool(stardewModdingAPIFilePath);
-        string buildCode = $"{buildTool.GetBuildCode()}";
+        string commitHash = buildTool.GetCommitHash();
+        bool isDirty = buildTool.IsDirty();
+        string commitLabel = isDirty ? $"{commitHash}-dirty" : commitHash;
         string buildType = buildTool.GetBuildType();
+        Console.WriteLine("commit: " + commitHash);
+        Console.WriteLine("dirty: " + isDirty);
         Console.WriteLine("build type: " + buildType);
-        outputZipFilePath = outputZipFilePath.Replace(".zip", $"-({buildCode})-{buildType}.zip");
+        outputZipFilePath = outputZipFilePath.Replace(".zip", $"-{commitLabel}-{buildType}.zip");
 
         Console.WriteLine("try pack SMPAI.zip output at " + outputZipFilePath);
         using var zipStream = File.Open(outputZipFilePath, FileMode.Create, FileAccess.ReadWrite);

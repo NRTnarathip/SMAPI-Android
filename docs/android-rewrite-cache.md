@@ -48,7 +48,7 @@ Branch: `sync/4.5.2` (fork อยู่บน SMAPI 4.5.2)
 /storage/emulated/0/Android/data/abc.smapi.gameloader/files/.smapi/
   settings.json                                  { Adb, RewriteCache: { Enabled, MaxSizeBytes }, DisabledMods }
   rewrite-cache/
-    v1/<AndroidBuildInfo.BuildCode>/
+    v1/<AndroidBuildInfo.BuildCacheKey>/
       ContentPatcher.<sha256-key>.dll            DLL ที่ rewrite แล้ว
       ContentPatcher.<sha256-key>.pdb            portable PDB ที่ match กัน
       ContentPatcher.<sha256-key>.json           sidecar metadata
@@ -57,9 +57,13 @@ Branch: `sync/4.5.2` (fork อยู่บน SMAPI 4.5.2)
 - ค่าของ cache อยู่ใน `.smapi/settings.json` (`RewriteCache.Enabled`, `RewriteCache.MaxSizeBytes`)
   — ดู `docs/android-settings.md`; ไฟล์เก่าที่ `rewrite-cache/settings.json` ถูก import
   และลบทิ้งอัตโนมัติเมื่อเปิดรุ่นนี้ครั้งแรก
-- `<AndroidBuildInfo.BuildCode>` คือ Unix timestamp ของ build SMAPI ปัจจุบัน (generate ใน
-  `SMAPI.csproj` target `GenerateAndroidBuildInfo`) — **build ใหม่ = cache ใหม่ทั้งชุด**
-  dir ของ build เก่าจะถูกลบตอนเริ่ม mod loading
+- `<AndroidBuildInfo.CommitHash>` คือ git short SHA ของ commit ที่ build (`nogit` ถ้าไม่มี git) และ
+  `<AndroidBuildInfo.IsDirty>` คือ working tree มีการแก้ค้างหรือไม่ (generate ใน `SMAPI.csproj`
+  target `GenerateAndroidBuildInfo` / `ResolveAndroidCommitInfo`); `<AndroidBuildInfo.CommitLabel>`
+  คือ `CommitHash` + `-dirty` เมื่อ `IsDirty`
+- `<AndroidBuildInfo.BuildTimestamp>` คือ Unix timestamp ของ build — cache key/dir ใช้
+  `<AndroidBuildInfo.BuildCacheKey>` (`BuildTimestamp`) **build ใหม่ = cache ใหม่ทั้งชุด**
+  แม้ commit เดิม dir ของ build เก่าจะถูกลบตอนเริ่ม mod loading
 - `settings.json` อยู่นอก build dir จึงไม่หายเมื่อ build ใหม่
 - เขียนแบบ atomic: `*.tmp` แล้ว `File.Move(overwrite)` — sidecar JSON เขียนเป็นไฟล์สุดท้าย
   ถ้า crash กลางทางจะไม่มี entry ที่ดูใช้ได้แต่ DLL ไม่ครบ
@@ -73,7 +77,7 @@ SHA-256 ของ:
 | component | ทำไม |
 |---|---|
 | `FormatVersion` (1) | เปลี่ยน layout แล้วต้องทิ้งของเก่า |
-| `AndroidBuildInfo.BuildCode` | ทุก build ของ SMAPI (รวมถึงการแก้ rewriter ของ fork) |
+| `AndroidBuildInfo.BuildCacheKey` | `BuildTimestamp` (Unix build time) — ทุก build ของ SMAPI (รวมถึงการแก้ rewriter ของ fork และ build ซ้ำจาก commit เดิม) |
 | `Constants.ApiVersionForAndroid` | 4.5.2.x |
 | `Constants.GameVersion` + `Constants.GetBuildVersionLabel()` | เกมแพตช์แล้ว rewrite semantics อาจเปลี่ยน |
 | `StardewValley.dll` (length + mtime) | กันกรณี DLL เกมเปลี่ยนโดยไม่ bump version |
@@ -138,9 +142,9 @@ rewrite_cache on          # เปิดกลับ
 
 ## ข้อควรรู้เมื่อแก้โค้ด
 
-- แก้ rewriter/handler/`ModFixRegistry` ใน SMAPI → ไม่ต้องล้าง cache เอง เพราะ `BuildCode`
-  เปลี่ยนทุก build (cache dir ใหม่)
-- **อย่า** ลด `BuildCode` ออกจาก key หรือทำ cache ข้าม build — จะได้ผล rewrite ของโค้ดเก่า
+- แก้ rewriter/handler/`ModFixRegistry` ใน SMAPI → ไม่ต้องล้าง cache เอง เพราะ `BuildCacheKey`
+  (`BuildTimestamp`) เปลี่ยนทุก build (cache dir ใหม่)
+- **อย่า** ลด `BuildCacheKey` ออกจาก key หรือทำ cache ข้าม build — จะได้ผล rewrite ของโค้ดเก่า
   มาทับ mod
 - ถ้าเพิ่มข้อมูลใหม่ที่ `RewriteAssembly` ใช้ตัดสินใจ (config, ค่าคงที่ใหม่) ต้องเพิ่มใน
   `GetCacheKey` ด้วย ไม่งั้น cache จะ stale ข้ามการเปลี่ยนค่านั้น

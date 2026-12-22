@@ -427,7 +427,7 @@ internal sealed class RewrittenAssemblyCache
         // caches from other SMAPI builds can never be reused
         foreach (DirectoryInfo dir in new DirectoryInfo(this.GetVersionDirectory()).EnumerateDirectories())
         {
-            if (dir.Name == AndroidBuildInfo.BuildCode)
+            if (dir.Name == AndroidBuildInfo.BuildCacheKey)
                 continue;
 
             try
@@ -510,7 +510,7 @@ internal sealed class RewrittenAssemblyCache
     {
         StringBuilder key = new();
         key.Append("format=").Append(FormatVersion).Append('\n');
-        key.Append("build=").Append(AndroidBuildInfo.BuildCode).Append('\n');
+        key.Append("build=").Append(AndroidBuildInfo.BuildCacheKey).Append('\n');
         key.Append("api=").Append(Constants.ApiVersionForAndroid).Append('\n');
         key.Append("game=").Append(Constants.GameVersion).Append('|').Append(Constants.GetBuildVersionLabel()).Append('\n');
         key.Append("gameasm=").Append(GetShellStamp(Path.Combine(Constants.GamePath, "StardewValley.dll"))).Append('\n');
@@ -639,7 +639,7 @@ internal sealed class RewrittenAssemblyCache
     /// <summary>Get the directory for the current SMAPI build.</summary>
     private string GetBuildDirectory()
     {
-        return Path.Combine(this.GetVersionDirectory(), AndroidBuildInfo.BuildCode);
+        return Path.Combine(this.GetVersionDirectory(), AndroidBuildInfo.BuildCacheKey);
     }
 
     /// <summary>Get the directory for the current cache layout version.</summary>

@@ -5,7 +5,8 @@
 .DESCRIPTION
     Shared driver behind pack-release.ps1 and pack-debug.ps1. Builds src/SMAPI,
     builds PackSMAPIZip, then runs the packer with BuildOutputDir as its argument
-    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-(<buildCode>)-<BuildType>.zip).
+    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-<commit>-<BuildType>.zip,
+    where <commit> is CommitHash, with -dirty appended when IsDirty is true).
 
 .PARAMETER BuildType
     Build type recorded in the DLL: 'Release' (official Nexus build) or 'Debug' (test build, default).

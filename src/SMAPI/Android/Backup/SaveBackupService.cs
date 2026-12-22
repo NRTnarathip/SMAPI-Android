@@ -19,7 +19,7 @@ internal sealed class SaveBackupService
 
     private static string BackupLabel =>
         $"{DateTime.UtcNow:yyyy-MM-dd}" +
-        $" - SMAPI {Constants.ApiVersionForAndroid} - {AndroidBuildInfo.BuildCode}" +
+        $" - SMAPI {Constants.ApiVersionForAndroid} - {AndroidBuildInfo.CommitLabel}" +
         $" with Stardew Valley {Game1.version}";
 
     private static string BackupFileName => $"{BackupLabel}.zip";

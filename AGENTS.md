@@ -120,8 +120,10 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 - `PackSMAPIZip.exe [BuildOutputDir]` — argument แรกคือโฟลเดอร์ปลายทางของ zip (ไม่ใส่ = current directory)
 - โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/Android/`
   **ต้องรันจากโฟลเดอร์ output ของ PackSMAPIZip** (หรือใช้ shortcut `PackSMAPIZip BinOutput.lnk`)
-- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-(<buildCode>)-Release.zip` หรือ `...-Debug.zip` ที่ repo root
-  (โฟลเดอร์ `Artifacts/` ถูก gitignore) — suffix มาจาก `AndroidBuildInfo.BuildType`
+- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-<commit>-Release.zip` หรือ `...-Debug.zip` ที่ repo root
+  (โฟลเดอร์ `Artifacts/` ถูก gitignore) — `<commit>` คือ `AndroidBuildInfo.CommitLabel`
+  (`CommitHash` = git short SHA ของ HEAD, `IsDirty` = true/false; dirty ต่อท้าย `-dirty`; ไม่มี git =
+  `nogit`) และ suffix สุดท้ายมาจาก `AndroidBuildInfo.BuildType`
 - เวอร์ชัน Android มาจาก `EarlyConstants.RawApiVersionForAndroid` ใน `src/SMAPI/Constants.Android.cs`
   (`RawApiVersion` + `AndroidPatchNumber`) — bump `AndroidPatchNumber` มือเมื่อออกรุ่นแก้บั๊ก Android
 

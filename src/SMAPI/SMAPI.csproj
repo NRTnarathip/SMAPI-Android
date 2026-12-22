@@ -23,16 +23,55 @@
 
   <!--SMAPI Android Build-->
   <PropertyGroup>
-    <AndroidBuildCode>$([System.DateTimeOffset]::UtcNow.ToUnixTimeSeconds())</AndroidBuildCode>
+    <AndroidBuildTimestamp>$([System.DateTimeOffset]::UtcNow.ToUnixTimeSeconds())</AndroidBuildTimestamp>
     <!-- Pass -p:BuildType=Release for an official Nexus build; Debug (default) is an unverified test build. -->
     <BuildType Condition="'$(BuildType)' == ''">Debug</BuildType>
   </PropertyGroup>
+
+  <!--
+    Build git metadata: CommitHash = git short SHA of HEAD (or "nogit"), IsDirty = working tree has uncommitted changes.
+  -->
+  <Target Name="ResolveAndroidCommitInfo" BeforeTargets="GenerateAndroidBuildInfo">
+    <Exec Command="git rev-parse --short=7 HEAD"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="Low"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_GitRevParseExitCode" />
+      <Output TaskParameter="ConsoleOutput" ItemName="_GitRevParseLines" />
+    </Exec>
+    <Exec Command="git status --porcelain --untracked-files=normal"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="Low"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_GitStatusExitCode" />
+      <Output TaskParameter="ConsoleOutput" ItemName="_GitStatusLines" />
+    </Exec>
+    <PropertyGroup>
+      <_GitSha>@(_GitRevParseLines)</_GitSha>
+      <_GitSha>$(_GitSha.Trim())</_GitSha>
+      <_GitDirty>@(_GitStatusLines)</_GitDirty>
+      <_GitDirty>$(_GitDirty.Trim())</_GitDirty>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GitRevParseExitCode)' == '0' and '$(_GitSha)' != ''">
+      <AndroidCommitHash>$(_GitSha)</AndroidCommitHash>
+      <AndroidIsDirty>false</AndroidIsDirty>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(AndroidCommitHash)' != '' and '$(_GitStatusExitCode)' == '0' and '$(_GitDirty)' != ''">
+      <AndroidIsDirty>true</AndroidIsDirty>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(AndroidCommitHash)' == ''">
+      <AndroidCommitHash>nogit</AndroidCommitHash>
+      <AndroidIsDirty>false</AndroidIsDirty>
+    </PropertyGroup>
+  </Target>
 
   <!-- generate the build constants without a source-generator package -->
   <Target Name="GenerateAndroidBuildInfo" BeforeTargets="CoreCompile">
     <WriteLinesToFile
       File="$(IntermediateOutputPath)AndroidBuildInfo.g.cs"
-      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string BuildCode = &quot;$(AndroidBuildCode)&quot;%3B public const string BuildType = &quot;$(BuildType)&quot;%3B } }"
+      Lines="namespace StardewModdingAPI.Android { internal static class GeneratedAndroidBuildInfo { public const string CommitHash = &quot;$(AndroidCommitHash)&quot;%3B public const bool IsDirty = $(AndroidIsDirty)%3B public const long BuildTimestamp = $(AndroidBuildTimestamp)%3B public const string BuildType = &quot;$(BuildType)&quot;%3B } }"
       Overwrite="true"
       WriteOnlyWhenDifferent="true" />
     <ItemGroup>
