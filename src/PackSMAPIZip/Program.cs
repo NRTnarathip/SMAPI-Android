@@ -65,7 +65,22 @@ internal class Program
         //Create Folder SMAPI-x.x.x.x
         string SMAPIBinDir = GetSMAPIBinDir();
         var outputSMAPIZipFileName = GetOutputSMAPIZipFileName(SMAPIBinDir);
+        string stardewModdingAPIFilePath = Path.Combine(SMAPIBinDir, StardewModdingAPIFileName);
+        var buildTool = new SMAPIAndroidBuildTool(stardewModdingAPIFilePath);
+        long buildTimestamp = buildTool.GetBuildTimestamp();
+        string buildType = buildTool.GetBuildType();
+        bool isDirty = buildTool.IsDirty();
+        string commitHash = buildTool.GetCommitHash();
+        string commitLabel = isDirty ? $"{commitHash}-dirty" : commitHash;
         Console.WriteLine("Start Pack: " + outputSMAPIZipFileName);
+        Console.WriteLine("commit: " + commitHash);
+        Console.WriteLine("dirty: " + isDirty);
+        Console.WriteLine("build type: " + buildType);
+        Console.WriteLine("build timestamp: " + buildTimestamp);
+        string outputZipName = buildType == "Release"
+            ? $"{outputSMAPIZipFileName}-{commitLabel}.zip"
+            : $"{outputSMAPIZipFileName}-{buildTimestamp}-{buildType}.zip";
+        Console.WriteLine("output zip name: " + outputZipName);
         string smapiOutputDir = Path.Combine(Directory.GetCurrentDirectory(), outputSMAPIZipFileName);
         if (Directory.Exists(smapiOutputDir))
             Directory.Delete(smapiOutputDir, true);
@@ -119,17 +134,7 @@ internal class Program
         //Pack SMAPI-x.x.x.x.zip from directory SMAPI-x.x.x.x
         Directory.CreateDirectory(buildOutputDir);
         Console.WriteLine("output dir: " + buildOutputDir);
-        string outputZipFilePath = Path.Combine(buildOutputDir, outputSMAPIZipFileName + ".zip");
-        string stardewModdingAPIFilePath = Path.Combine(SMAPIBinDir, StardewModdingAPIFileName);
-        var buildTool = new SMAPIAndroidBuildTool(stardewModdingAPIFilePath);
-        string commitHash = buildTool.GetCommitHash();
-        bool isDirty = buildTool.IsDirty();
-        string commitLabel = isDirty ? $"{commitHash}-dirty" : commitHash;
-        string buildType = buildTool.GetBuildType();
-        Console.WriteLine("commit: " + commitHash);
-        Console.WriteLine("dirty: " + isDirty);
-        Console.WriteLine("build type: " + buildType);
-        outputZipFilePath = outputZipFilePath.Replace(".zip", $"-{commitLabel}-{buildType}.zip");
+        string outputZipFilePath = Path.Combine(buildOutputDir, outputZipName);
 
         Console.WriteLine("try pack SMPAI.zip output at " + outputZipFilePath);
         using var zipStream = File.Open(outputZipFilePath, FileMode.Create, FileAccess.ReadWrite);

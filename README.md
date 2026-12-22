@@ -71,8 +71,8 @@ Full walkthrough: [How To Install SMAPI](https://github.com/NRTnarathip/SMAPI-An
 **From source:** pack a zip and install it through the launcher's SMAPI card:
 
 ```powershell
-.\pack-release.ps1 -NoPause   # official build  -> Artifacts\SMAPI-Android-<version>-<commit>-Release.zip
-.\pack-debug.ps1 -NoPause     # test build      -> Artifacts\SMAPI-Android-<version>-<commit>-Debug.zip
+.\pack-release.ps1 -NoPause   # official build  -> Artifacts\SMAPI-Android-<version>-<commitHash>[-dirty].zip (dirty warns + confirms)
+.\pack-debug.ps1 -NoPause     # test build      -> Artifacts\SMAPI-Android-<version>-<BuildTimestamp>-Debug.zip
 ```
 
 ## Build from source
@@ -90,7 +90,7 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64 -p:BuildType=De
 
 - Always build with configuration **`Android`** — plain `Debug`/`Release` are desktop builds.
 - `-p:BuildType=Release|Debug` only tags the build (`AndroidBuildInfo.BuildType`, zip suffix). Default is `Debug`.
-- Build metadata comes from git: `CommitHash` is the short SHA (or `nogit`), `IsDirty` is true when the working tree had uncommitted changes, `CommitLabel` is `<CommitHash>` or `<CommitHash>-dirty` (used in zip names and logs), and `BuildTimestamp` is the Unix build time (launcher card + rewrite-cache key).
+- Build metadata comes from git: `CommitHash` is the short SHA (or `nogit`), `IsDirty` is true when the working tree had uncommitted changes, `CommitLabel` is `<CommitHash>` or `<CommitHash>-dirty` (used in logs), and `BuildTimestamp` is the Unix build time (zip names, launcher card + rewrite-cache key).
 - `GamePath` (defaults to `../Assemblies-1.6.15.3`) and `CopyToGameFolder=false` are set in [`Directory.Build.props`](Directory.Build.props).
 - Building in Visual Studio (`Shift+F6`) automatically pushes the DLL and starts the game. CLI builds only touch a device when you pass `-p:AutoDeployToDevice=true` (same target/code path as Visual Studio).
 

@@ -5,8 +5,10 @@
 .DESCRIPTION
     Shared driver behind pack-release.ps1 and pack-debug.ps1. Builds src/SMAPI,
     builds PackSMAPIZip, then runs the packer with BuildOutputDir as its argument
-    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-<commit>-<BuildType>.zip,
-    where <commit> is CommitHash, with -dirty appended when IsDirty is true).
+    (the packer writes <BuildOutputDir>/SMAPI-Android-<version>-<commitLabel>.zip for Release
+    (<commitLabel> is CommitHash, with -dirty appended when the tree is dirty; a dirty
+    Release build shows a warning and requires confirmation before building)
+    and SMAPI-Android-<version>-<BuildTimestamp>-<BuildType>.zip for Debug).
 
 .PARAMETER BuildType
     Build type recorded in the DLL: 'Release' (official Nexus build) or 'Debug' (test build, default).
@@ -54,12 +56,31 @@ try {
     Write-Host '============================================================'
     Write-Host " SMAPI Android - $BuildType build + pack"
     if ($isRelease) {
-        Write-Host ' Official build - zip for Nexus'
+        Write-Host ' Official build - zip for Nexus: SMAPI-Android-<version>-<commitHash>[-dirty].zip'
     }
     else {
-        Write-Host ' Test build - zip named ...-Debug.zip, NOT for Nexus'
+        Write-Host ' Test build - zip named ...-<BuildTimestamp>-Debug.zip, NOT for Nexus'
     }
     Write-Host '============================================================'
+
+    if ($isRelease) {
+        $gitStatus = & git -C $repoRoot status --porcelain --untracked-files=normal
+        if ($LASTEXITCODE -ne 0) {
+            throw 'git status failed; cannot check whether the working tree is clean for a Release build.'
+        }
+        if ($gitStatus) {
+            Write-Host ''
+            Write-Host 'WARNING: git working tree is dirty.' -ForegroundColor Yellow
+            Write-Host 'This Release build will be named ...-<commitHash>-dirty.zip, NOT a clean release.' -ForegroundColor Yellow
+            $gitStatus | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+            Write-Host ''
+            $prompt = 'Continue with dirty Release build? (y/N)'
+            $answer = if ([Console]::IsInputRedirected) { [Console]::In.ReadLine() } else { Read-Host $prompt }
+            if ($answer -notmatch '^\s*(y|yes)\s*$') {
+                throw 'Release build cancelled because the git working tree is dirty.'
+            }
+        }
+    }
 
     Invoke-BuildStep '1/3 Building SMAPI' {
         dotnet build (Join-Path $repoRoot 'src\SMAPI\SMAPI.csproj') -c Android -p:Platform=ARM64 -p:BuildType=$BuildType @quietBuildArgs --nologo

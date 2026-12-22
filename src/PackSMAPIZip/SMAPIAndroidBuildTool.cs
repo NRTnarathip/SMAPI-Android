@@ -61,4 +61,20 @@ internal class SMAPIAndroidBuildTool
             .SingleOrDefault(p => p.Name == "BuildType")?.Constant as string;
         return buildType is "Release" ? "Release" : "Debug";
     }
+
+    /// <summary>Get the Unix build timestamp recorded in the assembly (older assemblies stored it in BuildCode).</summary>
+    public long GetBuildTimestamp()
+    {
+        FieldDefinition? field = this.SMAPIAndroidBuild_TypeDef.Fields
+            .SingleOrDefault(p => p.Name == "BuildTimestamp");
+        if (field?.Constant is long timestamp)
+            return timestamp;
+
+        string? legacyBuildCode = this.SMAPIAndroidBuild_TypeDef.Fields
+            .SingleOrDefault(p => p.Name == "BuildCode")?.Constant as string;
+        if (long.TryParse(legacyBuildCode, out long legacyTimestamp))
+            return legacyTimestamp;
+
+        throw new InvalidOperationException("BuildTimestamp constant is missing from the SMAPI assembly.");
+    }
 }

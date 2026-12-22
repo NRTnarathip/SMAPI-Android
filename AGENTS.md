@@ -112,7 +112,10 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 ```
 
 - ทางลัดจาก repo root: `pack-release.ps1` (build `Android` + `BuildType=Release` แล้ว pack เป็นรุ่น official)
-  และ `pack-debug.ps1` (build `Android` + `BuildType=Debug` แล้ว pack เป็นรุ่นทดสอบ — zip ลงท้าย `-Release` / `-Debug` ตาม BuildType)
+  และ `pack-debug.ps1` (build `Android` + `BuildType=Debug` แล้ว pack เป็นรุ่นทดสอบ — zip Debug ใช้ชื่อ
+  `SMAPI-Android-<version>-<BuildTimestamp>-Debug.zip`, zip Release ใช้ชื่อ
+  `SMAPI-Android-<version>-<commitLabel>.zip` โดย `<commitLabel>` = `CommitHash` และต่อ `-dirty`
+  ถ้า working tree dirty — ถ้า dirty จะมี warning + ถาม confirm `y/N` ก่อน build; ถ้า clean ผ่านปกติ)
   — ทั้งคู่ build SMAPI + PackSMAPIZip + pack จบในคำสั่งเดียว โดยเรียก
   `scripts/pack-smapi.ps1 -BuildType Release|Debug` (default `Debug`); เติม `-NoPause` เพื่อไม่ให้รอ Enter
   (ถ้า execution policy บล็อก: `powershell -ExecutionPolicy Bypass -File .\pack-release.ps1`)
@@ -120,10 +123,12 @@ cd src/PackSMAPIZip/bin/Release/net8.0
 - `PackSMAPIZip.exe [BuildOutputDir]` — argument แรกคือโฟลเดอร์ปลายทางของ zip (ไม่ใส่ = current directory)
 - โปรแกรมใช้ `Directory.GetCurrentDirectory()` ไล่ขึ้น 4 ระดับไปหา `src/SMAPI/bin/Arm64/Android/`
   **ต้องรันจากโฟลเดอร์ output ของ PackSMAPIZip** (หรือใช้ shortcut `PackSMAPIZip BinOutput.lnk`)
-- ผลลัพธ์: `Artifacts/SMAPI-Android-4.5.2.5-<commit>-Release.zip` หรือ `...-Debug.zip` ที่ repo root
-  (โฟลเดอร์ `Artifacts/` ถูก gitignore) — `<commit>` คือ `AndroidBuildInfo.CommitLabel`
-  (`CommitHash` = git short SHA ของ HEAD, `IsDirty` = true/false; dirty ต่อท้าย `-dirty`; ไม่มี git =
-  `nogit`) และ suffix สุดท้ายมาจาก `AndroidBuildInfo.BuildType`
+- ผลลัพธ์: `Artifacts/SMAPI-Android-<version>-<BuildTimestamp>-<BuildType>.zip` สำหรับ Debug
+  และ `Artifacts/SMAPI-Android-<version>-<commitLabel>.zip` สำหรับ Release ที่ repo root
+  (โฟลเดอร์ `Artifacts/` ถูก gitignore) — Debug ใช้ `<BuildTimestamp>` = `AndroidBuildInfo.BuildTimestamp`
+  (Unix timestamp ของ build) ทำให้ build ใหม่ไม่ทับชื่อไฟล์เดิม; Release ใช้ `CommitLabel`
+  (`CommitHash` + `-dirty` ถ้า dirty) — dirty ไม่ถูกบล็อก แต่ก่อน build จะเตือนและขอ confirm (`y/N`),
+  clean ผ่านปกติ
 - เวอร์ชัน Android มาจาก `EarlyConstants.RawApiVersionForAndroid` ใน `src/SMAPI/Constants.Android.cs`
   (`RawApiVersion` + `AndroidPatchNumber`) — bump `AndroidPatchNumber` มือเมื่อออกรุ่นแก้บั๊ก Android
 
