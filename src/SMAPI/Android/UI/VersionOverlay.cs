@@ -151,5 +151,7 @@ internal static class VersionOverlay
             spriteBatch.DrawString(font, text, position + new Vector2(2, -2), ShadowColor);
             spriteBatch.DrawString(font, text, position, Color.White);
         }
+
+        TitleMenuLogButton.Draw(spriteBatch, titleMenu);
     }
 }

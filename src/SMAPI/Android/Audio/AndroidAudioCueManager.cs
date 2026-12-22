@@ -62,6 +62,15 @@ internal sealed class AndroidAudioCueManager : AudioCueModificationManager
     /// <summary>The current load state.</summary>
     public AudioCueLoadState State { get; private set; } = AudioCueLoadState.None;
 
+    /// <summary>Whether cues are currently being decoded in the background.</summary>
+    internal bool IsLoadingCues => this.State == AudioCueLoadState.Loading;
+
+    /// <summary>The number of cues decoded so far.</summary>
+    internal int SettledCueCount => Volatile.Read(ref this.settledCues);
+
+    /// <summary>The total number of cues to decode.</summary>
+    internal int TotalCueCount => Volatile.Read(ref this.totalCues);
+
     public AndroidAudioCueManager()
     {
         Instance = this;

@@ -1,18 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Content;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Android.ModFixes;
+using StardewModdingAPI.Android.UI;
 using StardewModdingAPI.Framework;
-using StardewModdingAPI.Framework.Logging;
-using StardewModdingAPI.Internal.ConsoleWriting;
 using StardewValley;
 
 namespace StardewModdingAPI.Android.Loading;
 
-/// <summary>Loads mods in the background and optionally renders their log on screen while they start.</summary>
+/// <summary>Loads mods in the background and reports their progress to the loading overlay.</summary>
 internal static class ModLoadCoordinator
 {
     /// <summary>Where the mod loader stands in the startup sequence.</summary>
@@ -24,22 +21,16 @@ internal static class ModLoadCoordinator
         Confirmed = 3
     }
 
-    /// <summary>How long the on-screen log keeps a line, in lines of text.</summary>
-    private const float OverlayFontScale = 1.3f;
-
     private static readonly object stateLock = new();
     private static readonly object pendingEntriesLock = new();
-    private static readonly object overlayLinesLock = new();
 
     private static ModLoadState state = ModLoadState.None;
     private static readonly Queue<Task> pendingModEntries = new();
-    private static readonly List<OverlayLine> overlayLines = new();
 
-    private static SpriteFont? overlayFont;
-    private static LocalizedContentManager? overlayContent;
-    private static float overlayLineHeight;
-    private static int overlayUsers;
-    private static bool isOverlayInitialized;
+    private static int totalMods = -1;
+    private static int totalContentPacks;
+    private static int enteredMods;
+    private static string? currentModName;
 
     /// <summary>The current load state.</summary>
     public static ModLoadState State
@@ -56,14 +47,17 @@ internal static class ModLoadCoordinator
         }
     }
 
-    private static bool IsOverlayVisible
-    {
-        get
-        {
-            lock (stateLock)
-                return overlayUsers > 0;
-        }
-    }
+    /// <summary>The total number of mods that will run their entry method, or -1 if not known yet.</summary>
+    internal static int TotalMods => Volatile.Read(ref totalMods);
+
+    /// <summary>The total number of loaded content packs.</summary>
+    internal static int TotalContentPacks => Volatile.Read(ref totalContentPacks);
+
+    /// <summary>The number of mods whose entry method has finished.</summary>
+    internal static int EnteredMods => Volatile.Read(ref enteredMods);
+
+    /// <summary>The display name of the mod whose entry method is currently running, if any.</summary>
+    internal static string? CurrentModName => Volatile.Read(ref currentModName);
 
     /// <summary>Run one queued mod entry method on the main thread, if any is waiting.</summary>
     internal static void RunPendingModEntries()
@@ -95,6 +89,11 @@ internal static class ModLoadCoordinator
     /// <param name="mod">The mod to start.</param>
     internal static void StartModEntry(IMod mod)
     {
+        if (Volatile.Read(ref totalMods) < 0)
+            CaptureModCounts();
+
+        Volatile.Write(ref currentModName, mod.ModManifest?.Name ?? mod.GetType().Name);
+
         var entryTask = new Task(() =>
         {
             mod.Entry(mod.Helper);
@@ -112,121 +111,60 @@ internal static class ModLoadCoordinator
         {
             throw entryTask.Exception!;
         }
+        finally
+        {
+            Interlocked.Increment(ref enteredMods);
+            Volatile.Write(ref currentModName, null);
+        }
     }
 
-    /// <summary>Start mirroring SMAPI log output onto the game screen.</summary>
+    /// <summary>Start showing the loading overlay and reset its progress counters.</summary>
     internal static void ShowLogOverlay()
     {
-        if (!isOverlayInitialized)
-        {
-            overlayContent = Game1.game1.CreateContentManager(Game1.content.ServiceProvider, Game1.content.RootDirectory);
-            overlayFont = overlayContent.Load<SpriteFont>("Fonts\\SmallFont");
-            overlayLineHeight = overlayFont.MeasureString("AAA").Y;
-            SGameRunner.RegisterOnDraw(DrawOverlay);
-            isOverlayInitialized = true;
-        }
-
-        lock (stateLock)
-        {
-            if (overlayUsers++ > 0)
-                return;
-        }
-
-        Monitor.RegisterOnLogImpl(AppendLogLine);
-        ClearOverlay();
+        if (LoadingOverlay.Show())
+            ResetProgress();
     }
 
-    /// <summary>Stop mirroring SMAPI log output onto the game screen.</summary>
+    /// <summary>Hide the loading overlay (it fades out once the last user hides it).</summary>
     internal static void HideLogOverlay()
     {
-        lock (stateLock)
+        LoadingOverlay.Hide();
+    }
+
+    /// <summary>Reset the mod progress counters for a new loading session.</summary>
+    private static void ResetProgress()
+    {
+        Volatile.Write(ref totalMods, -1);
+        Volatile.Write(ref totalContentPacks, 0);
+        Interlocked.Exchange(ref enteredMods, 0);
+        Volatile.Write(ref currentModName, null);
+    }
+
+    /// <summary>Read the number of loaded mods/content packs from the registry once they're known.</summary>
+    private static void CaptureModCounts()
+    {
+        try
         {
-            if (overlayUsers <= 0)
+            ModRegistry? registry = SCore.Instance?.GetModRegistry();
+            if (registry is null)
                 return;
-            overlayUsers--;
-            if (overlayUsers > 0)
-                return;
+
+            int mods = 0;
+            int packs = 0;
+            foreach (var metadata in registry.GetAll())
+            {
+                if (metadata.IsContentPack)
+                    packs++;
+                else
+                    mods++;
+            }
+
+            Volatile.Write(ref totalContentPacks, packs);
+            Volatile.Write(ref totalMods, mods);
         }
-
-        Monitor.UnregisterOnLogImpl(AppendLogLine);
-        ClearOverlay();
-    }
-
-    private static void ClearOverlay()
-    {
-        lock (overlayLinesLock)
-            overlayLines.Clear();
-    }
-
-    private static void AppendLogLine(ConsoleLogLevel logLevel, string message)
-    {
-        lock (overlayLinesLock)
+        catch (Exception ex)
         {
-            foreach (string line in message.Split(["\r\n", "\n", "\r"], StringSplitOptions.None))
-                overlayLines.Add(new OverlayLine(logLevel, line));
+            Console.WriteLine("Android mod loader: couldn't count loaded mods: " + ex);
         }
-    }
-
-    private static void DrawOverlay(GameTime gameTime)
-    {
-        if (!IsOverlayVisible || overlayFont is null)
-            return;
-
-        OverlayLine[] lines;
-        lock (overlayLinesLock)
-            lines = overlayLines.ToArray();
-
-        var spriteBatch = Game1.spriteBatch;
-        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-
-        var screenSize = Game1.game1.localMultiplayerWindow;
-        Game1.game1.GraphicsDevice.Clear(Color.Black);
-
-        Color lineColor = Color.White;
-        for (int index = 0; index < lines.Length; index++)
-        {
-            // draw newest line at the bottom, older lines above it
-            OverlayLine line = lines[lines.Length - index - 1];
-            float lineHeight = OverlayFontScale * overlayLineHeight;
-            int startDrawY = screenSize.Height - 30;
-            var position = new Vector2(100, startDrawY - (lineHeight + (lineHeight * index)));
-            if (position.Y < 0)
-                break;
-
-            lineColor = GetColor(line.Level);
-            spriteBatch.DrawString(overlayFont, line.Text, position, lineColor,
-                0f, Vector2.Zero, OverlayFontScale, SpriteEffects.None, 10);
-        }
-
-        spriteBatch.End();
-    }
-
-    private static Color GetColor(ConsoleLogLevel logLevel)
-    {
-        switch ((LogLevel)logLevel)
-        {
-            case LogLevel.Alert:
-                return new Color(155, 56, 255);
-            case LogLevel.Warn:
-                return new Color(255, 146, 56);
-            case LogLevel.Error:
-                return new Color(255, 56, 70);
-            default:
-                return Color.White;
-        }
-    }
-
-    /// <summary>One line queued for the on-screen log overlay.</summary>
-    private readonly struct OverlayLine
-    {
-        public OverlayLine(ConsoleLogLevel level, string text)
-        {
-            this.Level = level;
-            this.Text = text;
-        }
-
-        public ConsoleLogLevel Level { get; }
-
-        public string Text { get; }
     }
 }

@@ -408,6 +408,7 @@ git merge <version>         # เช่น 4.5.2
 - `../SMAPI-Android-Launcher/Launcher/AGENTS.md` — build/install/ตรวจ UI launcher
 - `../SMAPI-Android-Launcher/Launcher/docs/adb-command-bridge.md` — Adb Bridge commands ทั้งหมด
 - `../SMAPI-Android-Launcher/Launcher/docs/building.md` — build prerequisites, assembly store
+- `docs/android-loading-overlay.md` — mod loading overlay (modern dark progress card + live log console, fade-out, data sources, perf)
 - `docs/android-mobile-audit.md` — backlog/audit ของ `src/SMAPI/Android/*` (P0/P1/P2 + test plan)
 - `docs/android-audio-cue-loading.md` — ทำไม audio cue startup เคยช้า + วิธี optimize (decode off main thread)
 - `docs/android-rewrite-cache.md` — cache ผล rewrite mod assembly (`rewrite_cache` command, key, invalidation)
