@@ -43,16 +43,13 @@ internal static class TitleMenuLogButton
         LoadingOverlayRenderer.DrawTitleLogButton(spriteBatch, bounds, hovered);
     }
 
-    /// <summary>Open the log viewer when the button is clicked, or close it when any tap happens while it's open.</summary>
+    /// <summary>Open the log viewer when the button is clicked, or swallow clicks while it's open.</summary>
     [HarmonyPrefix]
     [HarmonyPatch(typeof(TitleMenu), nameof(TitleMenu.receiveLeftClick))]
     private static bool ReceiveLeftClickPrefix(TitleMenu __instance, int x, int y)
     {
         if (LoadingOverlay.IsViewerOpen)
-        {
-            LoadingOverlay.CloseViewer();
             return false;
-        }
 
         if (IsVisible(__instance) && GetButtonBounds(__instance).Contains(x, y))
         {

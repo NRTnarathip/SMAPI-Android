@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI.Android.Loading;
 using StardewModdingAPI.Internal.ConsoleWriting;
 using StardewValley;
@@ -173,6 +174,8 @@ internal static class LoadingOverlayRenderer
         int containerX = (width - containerW) / 2;
         int topY = (int)MathF.Round(12f * ui);
         int headerH = (int)MathF.Round(32f * ui);
+        if (snapshot.IsViewer)
+            headerH = Math.Max(headerH, LoadingOverlay.GetViewerCloseButtonSize(ui));
         int gap = (int)MathF.Round(8f * ui);
 
         string? calloutText = null;
@@ -210,6 +213,15 @@ internal static class LoadingOverlayRenderer
             // backdrop (bottom layer is alpha-blended so the fade-out reveals the title screen)
             if (gradientTexture is not null)
                 spriteBatch.Draw(gradientTexture, new Rectangle(0, 0, width, height), new Rectangle(0, 0, 1, gradientHeight), Color.White * alpha);
+
+            // content slides/scales subtly during the fade while the backdrop stays full-screen
+            bool animateContent = snapshot.FadeProgress < 0.999f;
+            if (animateContent)
+            {
+                spriteBatch.End();
+                Matrix transform = BuildContentTransform(width, height, ui, snapshot);
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, transformMatrix: transform);
+            }
 
             DrawHeader(spriteBatch, font, snapshot, containerX, containerW, topY, headerH, titleScale, subtitleScale, pillTextScale, ui, alpha);
 
@@ -320,7 +332,7 @@ internal static class LoadingOverlayRenderer
     {
         versionSubtitle ??= $"v{Constants.ApiVersionForAndroid}-{AndroidBuildInfo.CommitLabel} · Stardew Valley {Constants.GameVersion} · Android";
 
-        // status pill on the right
+        // status pill + close button on the right
         string statusText = snapshot.IsViewer ? "LOG" : snapshot.IsHiding ? "READY" : "LOADING";
         Color statusColor = snapshot.IsViewer ? Accent : snapshot.IsHiding ? Success : Accent;
         int pillH = (int)MathF.Round(26f * ui);
@@ -328,7 +340,11 @@ internal static class LoadingOverlayRenderer
         Vector2 statusSize = font.MeasureString(statusText) * pillTextScale;
         int pillPad = (int)MathF.Round(10f * ui);
         int pillW = pillPad * 2 + (int)dotSize + (int)MathF.Round(6f * ui) + (int)MathF.Ceiling(statusSize.X);
-        int pillX = containerX + containerW - pillW;
+        Rectangle closeBounds = snapshot.IsViewer
+            ? LoadingOverlay.GetViewerCloseButtonBounds(containerX, containerW, topY, headerH, ui)
+            : default;
+        int closeGap = snapshot.IsViewer ? (int)MathF.Round(8f * ui) : 0;
+        int pillX = containerX + containerW - pillW - (snapshot.IsViewer ? closeBounds.Width + closeGap : 0);
         int pillY = topY + (int)((headerH - pillH) * 0.5f);
         var pillRect = new Rectangle(pillX, pillY, pillW, pillH);
         DrawRoundedRect(spriteBatch, pillRect, pillH / 2, Color.Lerp(CardFill, statusColor, 0.16f) * alpha);
@@ -336,6 +352,9 @@ internal static class LoadingOverlayRenderer
         float pulse = snapshot.IsHiding || snapshot.IsViewer ? 1f : 0.55f + 0.45f * MathF.Sin(snapshot.AnimationSeconds * 4.2f);
         DrawCircle(spriteBatch, pillX + pillPad + dotSize * 0.5f, pillY + pillH * 0.5f, dotSize, statusColor, pulse * alpha);
         DrawText(spriteBatch, font, statusText, pillX + pillPad + dotSize + 6f * ui, pillY + (pillH - statusSize.Y) * 0.5f, pillTextScale, statusColor, alpha);
+
+        if (snapshot.IsViewer)
+            DrawViewerCloseButton(spriteBatch, closeBounds, alpha);
 
         // compact single-line brand + version
         Vector2 titleSize = font.MeasureString("SMAPI") * titleScale;
@@ -348,6 +367,24 @@ internal static class LoadingOverlayRenderer
         float subtitleMaxW = pillX - (int)MathF.Round(10f * ui) - subtitleX;
         string subtitle = FitText(font, versionSubtitle, subtitleScale, subtitleMaxW);
         DrawText(spriteBatch, font, subtitle, subtitleX, subtitleY, subtitleScale, TextSecondary, alpha);
+    }
+
+    private static void DrawViewerCloseButton(SpriteBatch spriteBatch, Rectangle bounds, float alpha)
+    {
+        MouseState mouse = Game1.input.GetMouseState();
+        bool hovered = bounds.Contains(mouse.X, mouse.Y);
+        Color fill = hovered
+            ? Color.Lerp(CardFill, Error, 0.42f)
+            : Color.Lerp(CardFill, TextSecondary, 0.16f);
+        DrawRoundedRect(spriteBatch, bounds, bounds.Height / 2, fill * alpha);
+
+        float thickness = MathF.Max(2f, MathF.Round(bounds.Width * 0.075f));
+        float length = MathF.Round(bounds.Width * 0.42f);
+        Vector2 center = new(bounds.Center.X, bounds.Center.Y);
+        Color crossColor = (hovered ? TextPrimary : TextSecondary) * alpha;
+        float rotation = MathF.PI / 4f;
+        spriteBatch.Draw(pixelTexture, center, null, crossColor, rotation, new Vector2(0.5f, 0.5f), new Vector2(length, thickness), SpriteEffects.None, 0f);
+        spriteBatch.Draw(pixelTexture, center, null, crossColor, -rotation, new Vector2(0.5f, 0.5f), new Vector2(length, thickness), SpriteEffects.None, 0f);
     }
 
     private static void DrawProgressBar(SpriteBatch spriteBatch, int x, int y, int width, int height, LoadingOverlay.FrameSnapshot snapshot, float ui, float alpha)
@@ -386,6 +423,42 @@ internal static class LoadingOverlayRenderer
             Color fillColor = snapshot.Phase == LoadingOverlay.LoadingPhase.Ready ? Success : Accent;
             DrawRoundedRect(spriteBatch, new Rectangle(x, y, fillW, height), trackRadius, fillColor * alpha);
         }
+    }
+
+    /// <summary>Build the subtle scale/slide transform applied to the overlay content during a fade.</summary>
+    private static Matrix BuildContentTransform(int width, int height, float ui, LoadingOverlay.FrameSnapshot snapshot)
+    {
+        float scale;
+        float offsetY;
+        if (snapshot.IsHiding)
+        {
+            float t = SmoothStep(snapshot.FadeProgress);
+            scale = 1f - (0.012f * t);
+            offsetY = -10f * ui * t;
+        }
+        else
+        {
+            float t = EaseOutCubic(snapshot.FadeProgress);
+            scale = 0.975f + (0.025f * t);
+            offsetY = (1f - t) * 18f * ui;
+        }
+
+        float centerX = width * 0.5f;
+        float centerY = height * 0.5f;
+        return Matrix.CreateTranslation(-centerX, -centerY, 0f)
+            * Matrix.CreateScale(scale, scale, 1f)
+            * Matrix.CreateTranslation(centerX, centerY + offsetY, 0f);
+    }
+
+    private static float SmoothStep(float t)
+    {
+        return t * t * (3f - 2f * t);
+    }
+
+    private static float EaseOutCubic(float t)
+    {
+        float inv = 1f - t;
+        return 1f - (inv * inv * inv);
     }
 
     /// <summary>Draw the title-screen log button as a pixel-art icon matching the game's other corner buttons.</summary>
@@ -813,7 +886,7 @@ internal static class LoadingOverlayRenderer
             case LoadingOverlay.LoadingPhase.Viewing:
                 stageLabel = "SMAPI Log";
                 stageCounter = string.Empty;
-                stageDetail = "Tap anywhere to close";
+                stageDetail = "Tap the close button to close";
                 indeterminate = false;
                 targetProgress = 1f;
                 break;

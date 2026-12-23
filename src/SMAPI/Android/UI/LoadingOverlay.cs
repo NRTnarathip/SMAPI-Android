@@ -82,7 +82,8 @@ internal static class LoadingOverlay
             int logCount,
             long logVersion,
             float animationSeconds,
-            float deltaSeconds)
+            float deltaSeconds,
+            float fadeProgress)
         {
             this.Alpha = alpha;
             this.IsHiding = isHiding;
@@ -105,6 +106,7 @@ internal static class LoadingOverlay
             this.LogVersion = logVersion;
             this.AnimationSeconds = animationSeconds;
             this.DeltaSeconds = deltaSeconds;
+            this.FadeProgress = fadeProgress;
         }
 
         public float Alpha { get; }
@@ -128,6 +130,9 @@ internal static class LoadingOverlay
         public long LogVersion { get; }
         public float AnimationSeconds { get; }
         public float DeltaSeconds { get; }
+
+        /// <summary>The linear progress of the active fade (0..1), or 1 when fully visible.</summary>
+        public float FadeProgress { get; }
     }
 
     /*********
@@ -135,6 +140,9 @@ internal static class LoadingOverlay
     *********/
     /// <summary>The maximum number of raw log lines kept in memory.</summary>
     internal const int MaxLogLines = 512;
+
+    /// <summary>How long the overlay takes to fade in once shown, in milliseconds.</summary>
+    private const float FadeInMilliseconds = 260f;
 
     /// <summary>How long the overlay takes to fade out once hidden, in milliseconds.</summary>
     private const float FadeOutMilliseconds = 320f;
@@ -188,7 +196,7 @@ internal static class LoadingOverlay
                 viewerOpen = false;
                 isVisible = true;
                 isHiding = false;
-                fadeStartTimestamp = 0;
+                fadeStartTimestamp = Environment.TickCount64;
 
                 if (!isInitialized)
                 {
@@ -204,9 +212,16 @@ internal static class LoadingOverlay
             }
             else
             {
-                // showing again while fading out cancels the fade
-                isHiding = false;
-                fadeStartTimestamp = 0;
+                // showing again while fading out cancels the fade and reverses it from the current alpha
+                if (isHiding && isVisible && fadeStartTimestamp > 0)
+                {
+                    float elapsed = Environment.TickCount64 - fadeStartTimestamp;
+                    float t = Math.Clamp(elapsed / FadeOutMilliseconds, 0f, 1f);
+                    float alpha = 1f - SmoothStep(t);
+                    float fadeInProgress = 1f - MathF.Cbrt(Math.Max(0f, 1f - alpha));
+                    isHiding = false;
+                    fadeStartTimestamp = Environment.TickCount64 - (long)(fadeInProgress * FadeInMilliseconds);
+                }
             }
         }
 
@@ -284,8 +299,59 @@ internal static class LoadingOverlay
             viewerOpen = true;
             isVisible = true;
             isHiding = false;
-            fadeStartTimestamp = 0;
+            fadeStartTimestamp = Environment.TickCount64;
         }
+    }
+
+    /// <summary>Get the log viewer's close button size in pixels.</summary>
+    /// <param name="ui">The UI scale factor.</param>
+    internal static int GetViewerCloseButtonSize(float ui)
+    {
+        return Math.Max(48, (int)MathF.Round(64f * ui));
+    }
+
+    /// <summary>Get the close button bounds in the log viewer header.</summary>
+    /// <param name="containerX">The left edge of the overlay content.</param>
+    /// <param name="containerW">The width of the overlay content.</param>
+    /// <param name="topY">The top edge of the header.</param>
+    /// <param name="headerH">The header height.</param>
+    /// <param name="ui">The UI scale factor.</param>
+    internal static Rectangle GetViewerCloseButtonBounds(int containerX, int containerW, int topY, int headerH, float ui)
+    {
+        int closeSize = GetViewerCloseButtonSize(ui);
+        int closeX = containerX + containerW - closeSize;
+        int closeY = topY + ((headerH - closeSize) / 2);
+        return new Rectangle(closeX, closeY, closeSize, closeSize);
+    }
+
+    /// <summary>Get the log viewer's close button bounds in screen coordinates.</summary>
+    /// <param name="bounds">The close button bounds.</param>
+    /// <returns>Returns false if the screen size isn't available yet.</returns>
+    internal static bool TryGetViewerCloseButtonBounds(out Rectangle bounds)
+    {
+        Rectangle screen = Game1.game1.localMultiplayerWindow;
+        int width = screen.Width;
+        int height = screen.Height;
+        if (width <= 0 || height <= 0)
+        {
+            Viewport viewport = Game1.game1.GraphicsDevice.Viewport;
+            width = viewport.Width;
+            height = viewport.Height;
+        }
+        if (width <= 0 || height <= 0)
+        {
+            bounds = default;
+            return false;
+        }
+
+        float ui = Math.Clamp(MathF.Min(height / 720f, width / 1280f), 0.85f, 3f);
+        int marginX = (int)MathF.Round(MathF.Max(width * 0.03f, 20f * ui));
+        int containerW = Math.Min(width - (marginX * 2), (int)MathF.Round(1760f * ui));
+        int containerX = (width - containerW) / 2;
+        int topY = (int)MathF.Round(12f * ui);
+        int headerH = Math.Max((int)MathF.Round(32f * ui), GetViewerCloseButtonSize(ui));
+        bounds = GetViewerCloseButtonBounds(containerX, containerW, topY, headerH, ui);
+        return true;
     }
 
     /// <summary>Close the on-demand log viewer (fades out).</summary>
@@ -601,6 +667,7 @@ internal static class LoadingOverlay
     private static FrameSnapshot BuildSnapshot(GameTime gameTime)
     {
         float alpha = 1f;
+        float fadeProgress = 1f;
         bool hiding;
         bool viewer;
 
@@ -608,11 +675,21 @@ internal static class LoadingOverlay
         {
             hiding = isHiding;
             viewer = viewerOpen && overlayUsers == 0;
-            if (isHiding)
+            if (isVisible && fadeStartTimestamp > 0)
             {
                 float elapsed = Environment.TickCount64 - fadeStartTimestamp;
-                float t = Math.Clamp(elapsed / FadeOutMilliseconds, 0f, 1f);
-                alpha = 1f - (t * t * (3f - 2f * t)); // smoothstep ease-out
+                if (isHiding)
+                {
+                    fadeProgress = Math.Clamp(elapsed / FadeOutMilliseconds, 0f, 1f);
+                    alpha = 1f - SmoothStep(fadeProgress);
+                }
+                else
+                {
+                    fadeProgress = Math.Clamp(elapsed / FadeInMilliseconds, 0f, 1f);
+                    alpha = EaseOutCubic(fadeProgress);
+                    if (fadeProgress >= 1f)
+                        fadeStartTimestamp = 0;
+                }
             }
         }
 
@@ -684,7 +761,8 @@ internal static class LoadingOverlay
             logCount: lineCount,
             logVersion: version,
             animationSeconds: (float)gameTime.TotalGameTime.TotalSeconds,
-            deltaSeconds: delta
+            deltaSeconds: delta,
+            fadeProgress: fadeProgress
         );
     }
 
@@ -706,7 +784,8 @@ internal static class LoadingOverlay
 
         if (snapshot.Alpha <= 0f)
         {
-            CompleteFadeOut();
+            if (snapshot.IsHiding)
+                CompleteFadeOut();
             return;
         }
 
@@ -724,6 +803,17 @@ internal static class LoadingOverlay
         }
 
         DrawFallback(snapshot);
+    }
+
+    private static float SmoothStep(float t)
+    {
+        return t * t * (3f - 2f * t);
+    }
+
+    private static float EaseOutCubic(float t)
+    {
+        float inv = 1f - t;
+        return 1f - (inv * inv * inv);
     }
 
     private static void CompleteFadeOut()

@@ -139,6 +139,8 @@ internal class LogManager : IDisposable
             .Add(new StardewModdingAPI.Android.Commands.RewriteCacheCommand(), this.Monitor)
             // Android: manage mods disabled in '.smapi/settings.json'.
             .Add(new StardewModdingAPI.Android.Commands.ModsCommand(), this.Monitor)
+            // Android: open the SMAPI log overlay viewer.
+            .Add(new StardewModdingAPI.Android.Commands.OpenConsoleCommand(), this.Monitor)
 #endif
             .Add(new ReloadI18nCommand(reloadTranslations), this.Monitor);
 

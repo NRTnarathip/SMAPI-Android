@@ -5,6 +5,8 @@
 `src/SMAPI/Android/UI/LoadingOverlay.cs`,
 `src/SMAPI/Android/UI/LoadingOverlayRenderer.cs`,
 `src/SMAPI/Android/UI/TitleMenuLogButton.cs`,
+`src/SMAPI/Android/UI/LogViewerInputPatch.cs`,
+`src/SMAPI/Android/Commands/OpenConsoleCommand.cs`,
 `src/SMAPI/Android/Loading/ModLoadCoordinator.cs`,
 `src/SMAPI/Android/Audio/AndroidAudioCueManager.cs`,
 `src/SMAPI/Android/UI/VersionOverlay.cs` (วาดปุ่ม + ตัวเรียก hide)
@@ -36,12 +38,16 @@
   วางอยู่ **เหนือปุ่มเปลี่ยนภาษา** มุมขวาล่างของ title screen (วาดจาก palette/extract ของ `TitleButtons` texture;
   hover = tint สว่างขึ้น) วาดใน `VersionOverlay.RenderBuildInfo` (RenderSteps.Menu) โดยยึด `TitleMenu.languageButton.bounds`
 - `TitleMenuLogButton` (Harmony patch):
-  - `receiveLeftClick` prefix: ถ้า viewer เปิดอยู่ → `LoadingOverlay.CloseViewer()` แล้ว swallow;
+  - `receiveLeftClick` prefix: ถ้า viewer เปิดอยู่ → swallow click (ปิดผ่านปุ่ม close เท่านั้น);
     ถ้าคลิกในปุ่ม → `LoadingOverlay.OpenLogViewer()` + playSound("newArtifact") แล้ว swallow
   - `releaseLeftClick` prefix: swallow ระหว่าง viewer เปิด/กำลัง fade (กันไปโดนปุ่มอื่นข้างใต้)
-- Viewer mode (`LoadingPhase.Viewing`): header pill = `LOG`, stage = `SMAPI Log`,
-  detail = `Tap anywhere to close`, ซ่อน progress bar, log อ่านจาก
-  `ErrorLogs/SMAPI-latest.txt` (tail 512 บรรทัด), แตะที่ไหนก็ได้เพื่อปิด (fade-out)
+- Viewer mode (`LoadingPhase.Viewing`): header pill = `LOG` + ปุ่ม close (วงกลม X ขวาบน),
+  stage = `SMAPI Log`, detail = `Tap the close button to close`, ซ่อน progress bar, log อ่านจาก
+  `ErrorLogs/SMAPI-latest.txt` (tail 512 บรรทัด), ปิดด้วยปุ่ม close ขวาบนเท่านั้น (fade-out);
+  เปิดด้วย fade-in เหมือน overlay ปกติ
+- `LogViewerInputPatch` (`Game1._update` prefix): กลืน click ระหว่าง viewer เปิด (กันเมนู/เกมข้างใต้ตอบสนอง)
+  และปิด viewer เมื่อกดปุ่ม close เท่านั้น — ใช้ได้ทั้ง title screen และตอนเล่นเกม
+- Console command `openconsole`: เปิด viewer ได้จากทุกที่ (เช่นผ่าน Adb Bridge `.\scripts\smapi-adb.ps1 openconsole`)
 
 ---
 
@@ -64,8 +70,11 @@
 
 - `LoadingOverlay.Show()`: ref-count +1; ครั้งแรก (0→1) โหลด `Fonts\SmallFont` ผ่าน content manager ของเกม
   และ register `SGameRunner.RegisterOnDraw` ครั้งเดียว, เคลียร์ log buffer, reset counters
+- Fade-in ~260 ms (ease-out cubic) + content slide/scale เบา ๆ (0.975→1, เลื่อนขึ้น 18px) — ใช้ทั้งตอน
+  startup และตอนกดปุ่ม log viewer (`OpenLogViewer`)
 - `LoadingOverlay.Hide()`: ref-count -1; เมื่อถึง 0 → unsubscribe log callback แล้วเริ่ม fade-out (~320 ms smoothstep)
-  วาด backdrop แบบ alpha ทับ title screen แทนการ clear ดำ; `Show()` ระหว่าง fade จะยกเลิก fade
+  + content scale/เลื่อนขึ้นเบา ๆ; วาด backdrop แบบ alpha ทับ title screen แทนการ clear ดำ;
+  `Show()` ระหว่าง fade จะยกเลิก fade (ย้อนกลับจาก alpha ปัจจุบัน)
 - เมื่อ fade จบ: `isVisible = false`, เคลียร์ ring buffer
 - Draw ครอบ try/catch — ถ้า renderer พังจะ log ครั้งเดียวแล้ว fallback เป็น plain text แบบเดิม
   (ไม่ทำให้ startup ค้าง)
