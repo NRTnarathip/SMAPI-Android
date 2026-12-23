@@ -130,6 +130,19 @@ internal class Program
         );
         File.WriteAllText(Path.Combine(smapiSettingsDir, "settings.json"), settingsJson);
 
+        //write version info next to the installed SMAPI assembly
+        Console.WriteLine("try add SMAPI.version.json");
+        string versionJson = JsonSerializer.Serialize(
+            new
+            {
+                smapiVersion = outputSMAPIZipFileName.Substring("SMAPI-Android-".Length),
+                commitHash,
+                dirty = isDirty,
+                buildTimestamp
+            },
+            new JsonSerializerOptions { WriteIndented = true }
+        );
+        File.WriteAllText(Path.Combine(smapiOutputDir, "SMAPI.version.json"), versionJson);
 
         //Pack SMAPI-x.x.x.x.zip from directory SMAPI-x.x.x.x
         Directory.CreateDirectory(buildOutputDir);
