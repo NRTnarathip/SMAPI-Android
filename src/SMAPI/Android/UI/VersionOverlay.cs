@@ -135,13 +135,18 @@ internal static class VersionOverlay
             lines.Add("Github: NRTnarathip");
         }
 
-        var viewport = Game1.viewport;
+        // the menu step draws in UI mode, where the drawing area is the UI viewport (differs from
+        // the world viewport on tablets when zoomLevel != uiScale) — Android: bind to uiViewport
+        var uiViewport = Game1.uiViewport;
+        int height = uiViewport.Width > 0 && uiViewport.Height > 0
+            ? uiViewport.Height
+            : Game1.viewport.Height;
         for (int index = 0; index < lines.Count; index++)
         {
             string text = lines[lines.Count - index - 1];
             var position = new Vector2(
                 50,
-                viewport.Height - (20 + lineHeight + (lineHeight * index))
+                height - (20 + lineHeight + (lineHeight * index))
             );
 
             // draw a four-way shadow, then the text
