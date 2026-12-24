@@ -68,11 +68,14 @@ dotnet build src/SMAPI/SMAPI.csproj -c Android -p:Platform=ARM64
   - ไม่ต้องแก้: คงปิดไว้; จะเปิดคืนได้ก็ต่อเมื่อแก้บั๊ก UI/เซฟก่อน
   - ความเสี่ยงที่รับไว้: เกม crash ระหว่างเซฟแล้วไม่มี emergency save
 
-- [ ] **`DisableSaveBackup.cs` ผูกกับ SpaceCore/FTM แบบไม่ชัดเจน**
-  - `Init()` register `OnModLoaded` ของ SpaceCore + FarmTypeManager เท่านั้น
-  - reflection field `_label`, `paddingY`, `options` ไม่มี null guard; แก้ข้อความ UI hardcoded
-  - แก้: ตัดสินใจว่าจะปิด backup ทุกกรณีบน Android หรือตาม setting; ใส่ null guard + `TryPatch`
-  - test: ไม่มี SpaceCore/FTM → พฤติกรรมต้องเหมือนมี
+- [x] **`SaveBackupDisableFix.cs` ผูกกับ SpaceCore/FTM — by design (2026-12-24)**
+  - `Initialize()` register `RegisterAssemblyLoaded` ของ SpaceCore + FarmTypeManager เท่านั้น;
+    `ApplyPatches()` จะรันเฉพาะตอนมอดสองตัวนั้นโหลด
+  - เหตุผล: ตั้งใจ — save backup ของเกมทำให้เซฟพัง/เซฟ error เวลาใช้ร่วมกับ SpaceCore/FTM
+    จึงต้องปิดเฉพาะกรณีที่มีมอดเหล่านั้น (ไม่ใช่บั๊ก)
+  - ไม่ต้องแก้: คงการผูกกับ SpaceCore/FTM ไว้ ห้ามเรียก `ApplyPatches()` แบบไม่มีเงื่อนไข
+  - หมายเหตุ: reflection `_label`/`paddingY`/`options` ยังไม่มี null guard (P2) — ถ้าจะแตะ
+    ให้เพิ่ม guard แบบไม่เปลี่ยนเงื่อนไขการ register
 
 - [ ] **`AndroidLogger.cs` log spam**
   - Harmony prefix ของ `SaveGame.LogVerbose` → `Console.WriteLine` ทุกข้อความ
