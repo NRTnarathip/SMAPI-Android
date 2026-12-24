@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using StardewModdingAPI.Android.Backup;
 using StardewModdingAPI.Android.Configuration;
@@ -8,6 +9,7 @@ using StardewModdingAPI.Android.Rewriters;
 using StardewModdingAPI.Android.UI;
 using StardewModdingAPI.Framework;
 using StardewModdingAPI.Internal;
+using StardewValley;
 using StardewValley.Menus;
 
 namespace StardewModdingAPI.Android;
@@ -114,5 +116,27 @@ internal static class AndroidBootstrap
     {
         __result = false;
         return false;
+    }
+
+    /// <summary>Unlock multiplayer on the title menu by default, instead of requiring the hidden leaf-tap Konami code.</summary>
+    [HarmonyPatch(typeof(TitleMenu), MethodType.Constructor)]
+    [HarmonyPrefix]
+    private static void UnlockMultiplayerBeforeTitleMenu()
+    {
+        if (Game1.UnlockedMultiplayer)
+            return;
+
+        try
+        {
+            Game1.UnlockedMultiplayer = true;
+        }
+        catch (Exception ex)
+        {
+            // Android: if SharedPreferences isn't reachable yet, set the backing field directly so the title menu still shows Co-op.
+            AndroidLog.Write("Failed to persist UnlockedMultiplayer; setting field directly: " + ex);
+            typeof(Game1)
+                .GetField("unlockedMultiplayer", BindingFlags.Static | BindingFlags.NonPublic)?
+                .SetValue(null, true);
+        }
     }
 }
