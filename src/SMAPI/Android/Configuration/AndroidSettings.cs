@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
+using StardewModdingAPI.Android.UI;
 using StardewModdingAPI.Framework;
 
 namespace StardewModdingAPI.Android.Configuration;
@@ -49,6 +50,9 @@ internal sealed class AndroidSettings
 
     /// <summary>Whether to skip loading every mod in the Mods folder.</summary>
     public bool NoMods { get; set; } = AndroidSettingsDefaults.NoMods;
+
+    /// <summary>The style of the on-screen virtual joypad button icons: <c>xbox</c>, <c>nintendoSwitch</c>, <c>ab</c>, or <c>ps5</c>.</summary>
+    public string JoystickTextureStyle { get; set; } = AndroidSettingsDefaults.JoystickTextureStyle;
 
     /// <summary>The rewrite-cache settings.</summary>
     public RewriteCacheSettings RewriteCache { get; set; } = new();
@@ -164,6 +168,7 @@ internal sealed class AndroidSettings
     /// <summary>Normalize a settings instance loaded from disk.</summary>
     private void Normalize()
     {
+        this.JoystickTextureStyle = JoystickStyles.Normalize(this.JoystickTextureStyle);
         this.RewriteCache ??= new RewriteCacheSettings();
         this.DisabledMods = this.DisabledModsImpl;
     }

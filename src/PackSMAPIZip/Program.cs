@@ -119,6 +119,7 @@ internal class Program
                 Adb = AndroidSettingsDefaults.Adb,
                 SkipIntro = AndroidSettingsDefaults.SkipIntro,
                 NoMods = AndroidSettingsDefaults.NoMods,
+                JoystickTextureStyle = AndroidSettingsDefaults.JoystickTextureStyle,
                 RewriteCache = new
                 {
                     Enabled = AndroidSettingsDefaults.RewriteCacheEnabled,

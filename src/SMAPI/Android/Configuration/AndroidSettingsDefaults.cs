@@ -21,5 +21,8 @@ internal static class AndroidSettingsDefaults
 
     /// <summary>The default maximum rewrite-cache size (512 MiB).</summary>
     public const long RewriteCacheMaxSizeBytes = 512L * 1024 * 1024;
+
+    /// <summary>The default style of the on-screen virtual joypad button icons. Empty means "use the first registered style" in <c>JoystickStyles</c>.</summary>
+    public const string JoystickTextureStyle = "";
 }
 #endif

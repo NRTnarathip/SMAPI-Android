@@ -27,6 +27,7 @@ Branch: `sync/4.5.2`
   "Adb": false,
   "SkipIntro": false,
   "NoMods": false,
+  "JoystickTextureStyle": "",
   "RewriteCache": {
     "Enabled": true,
     "MaxSizeBytes": 536870912
@@ -57,6 +58,7 @@ Branch: `sync/4.5.2`
 | `Adb` | `false` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
 | `SkipIntro` | `false` | ตั้ง `true` เพื่อข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — default เล่น intro ปกติ |
 | `NoMods` | `false` | ตั้ง `true` เพื่อข้าม mod ทั้งหมดในโฟลเดอร์ `Mods` (ไม่ validate/load mod ใด ๆ) — launcher แสดง toggle "Disable All Mods" ในหน้า Settings |
+| `JoystickTextureStyle` | `""` (ค่าว่าง → ใช้สไตล์แรกใน `JoystickStyles.All` = `ab`) | สไตล์ไอคอนปุ่มลอยของ virtual joypad: `xbox` (X = ใช้เครื่องมือ, A = check), `nintendoSwitch` (Y = ใช้เครื่องมือ, A = check), `ab` (A = ใช้เครื่องมือ, B = check), `ps5` (Square = ใช้เครื่องมือ, Cross = check) — เปลี่ยนได้จาก Options → Joystick texture style ในเกม (บันทึกทันที); ค่าที่ไม่ตรงกับ style ไหนเลยจะ fallback ไป `JoystickStyles.All[0]` |
 | `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
 | `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |
 | `DisabledMods` | `[]` | รายการ mod ที่ให้ข้ามตอน load |
