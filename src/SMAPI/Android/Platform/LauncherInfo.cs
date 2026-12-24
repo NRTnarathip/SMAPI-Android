@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Reflection;
 using Android.App;
 using Android.Content.PM;
 using Android.OS;
@@ -28,6 +30,33 @@ internal static class LauncherInfo
                 ? (int)package.LongVersionCode
                 : package.VersionCode;
 #pragma warning restore CA1422
+        }
+    }
+
+    /// <summary>The launcher's git commit label (e.g. <c>69e97ee</c> or <c>69e97ee-dirty</c>), or <c>null</c> when the launcher doesn't embed build metadata.</summary>
+    public static string? CommitLabel
+    {
+        get
+        {
+            try
+            {
+                Type? type = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(assembly => assembly.GetName().Name == "SMAPIGameLoader")
+                    ?.GetType("Launcher.LauncherBuildInfo");
+                if (type is null)
+                    return null;
+
+                string? hash = type.GetField("CommitHash", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() as string;
+                if (string.IsNullOrEmpty(hash))
+                    return null;
+
+                bool isDirty = type.GetField("IsDirty", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() is true;
+                return isDirty ? $"{hash}-dirty" : hash;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
     }
 

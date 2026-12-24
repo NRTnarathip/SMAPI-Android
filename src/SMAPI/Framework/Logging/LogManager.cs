@@ -273,12 +273,15 @@ internal class LogManager : IDisposable
 #if SMAPI_FOR_ANDROID
         {
             var smapiBuild = AndroidBuildInfo.CommitLabel;
-            this.Monitor.Log($"SMAPI v{Constants.ApiVersionForAndroid} - {smapiBuild}" +
+            this.Monitor.Log($"SMAPI v{Constants.ApiVersionForAndroid} - {smapiBuild} - {AndroidBuildInfo.BuildTimestamp}" +
                 $" with Stardew Valley {Game1.GetVersionString()}" +
                 $" on {EnvironmentUtility.GetFriendlyPlatformName(Constants.Platform)}", LogLevel.Info);
             var launcherBuild = LauncherInfo.CurrentBuild;
             var launcherVersion = LauncherInfo.CurrentVersion;
-            this.Monitor.Log($"Launcher v{launcherVersion} - {launcherBuild}", LogLevel.Info);
+            var launcherCommit = LauncherInfo.CommitLabel;
+            this.Monitor.Log(launcherCommit is null
+                ? $"Launcher v{launcherVersion} - {launcherBuild}"
+                : $"Launcher v{launcherVersion} - {launcherCommit} - {launcherBuild}", LogLevel.Info);
         }
 #else
         this.Monitor.Log($"SMAPI {Constants.ApiVersion} with Stardew Valley {Game1.GetVersionString()} on {EnvironmentUtility.GetFriendlyPlatformName(Constants.Platform)}", LogLevel.Info);
