@@ -112,6 +112,13 @@ internal static class JoystickStyles
     /*********
     ** Styles
     *********/
+    /// <summary>The vanilla style: uses the game's original joypad textures with no badge overlay.</summary>
+    private static readonly JoystickStyleItem VanillaStyle = new("vanilla", "Vanilla")
+    {
+        Aliases = ["default", "game", "original"],
+        DrawBadges = false
+    };
+
     /// <summary>All registered styles, sorted A-Z by label for the options dropdown.</summary>
     public static readonly JoystickStyleItem[] All =
     {
@@ -139,6 +146,7 @@ internal static class JoystickStyles
             CheckGlyph = GlyphCross,
             CheckAccent = AccentCross
         },
+        VanillaStyle,
         new JoystickStyleItem("xbox", "Xbox")
         {
             UseToolGlyph = GlyphX,
@@ -148,8 +156,8 @@ internal static class JoystickStyles
         }
     };
 
-    /// <summary>The default style: the first registered style.</summary>
-    public static JoystickStyleItem Default => All[0];
+    /// <summary>The default style: vanilla (the game's original textures).</summary>
+    public static JoystickStyleItem Default => VanillaStyle;
 
     /// <summary>The pixel glyph rows drawn on the move joystick (shared by all styles).</summary>
     public static string[] MoveGlyph => GlyphMove;
@@ -161,7 +169,7 @@ internal static class JoystickStyles
     /*********
     ** Public methods
     *********/
-    /// <summary>Get the style matching a setting value (or alias), falling back to the first registered style.</summary>
+    /// <summary>Get the style matching a setting value (or alias), falling back to vanilla when empty or unknown.</summary>
     /// <param name="value">The raw setting value.</param>
     public static JoystickStyleItem Find(string? value)
     {
@@ -181,10 +189,10 @@ internal static class JoystickStyles
             }
         }
 
-        return All[0];
+        return VanillaStyle;
     }
 
-    /// <summary>Normalize a setting value to a registered style key, falling back to the first registered style when unknown.</summary>
+    /// <summary>Normalize a setting value to a registered style key, falling back to vanilla when empty or unknown.</summary>
     /// <param name="value">The raw setting value.</param>
     public static string Normalize(string? value)
     {

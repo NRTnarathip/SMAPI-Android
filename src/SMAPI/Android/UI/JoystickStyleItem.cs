@@ -14,6 +14,9 @@ public class JoystickStyleItem(string key, string label)
     /// <summary>Alternate keys accepted when reading the setting (case-insensitive).</summary>
     public string[] Aliases = [];
 
+    /// <summary>Whether to draw the custom badge icons over the game's base circles. False uses the game's vanilla textures unchanged.</summary>
+    public bool DrawBadges = true;
+
     /// <summary>The pixel glyph rows drawn on the use-tool button.</summary>
     public string[] UseToolGlyph = [];
 

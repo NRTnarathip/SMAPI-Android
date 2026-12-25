@@ -27,7 +27,7 @@ Branch: `sync/4.5.2`
   "Adb": false,
   "SkipIntro": false,
   "NoMods": false,
-  "JoystickTextureStyle": "",
+  "JoystickTextureStyle": "vanilla",
   "JoypadOpacity": 40,
   "RewriteCache": {
     "Enabled": true,
@@ -59,7 +59,7 @@ Branch: `sync/4.5.2`
 | `Adb` | `false` | เปิด ADB integration: logcat mirroring (`SMAPI-Tag`) + console command bridge (`adb-commands.txt`) |
 | `SkipIntro` | `false` | ตั้ง `true` เพื่อข้าม title-screen intro (อนิเมชันนก/โลโก้) แล้วขึ้นปุ่ม title ทันที — default เล่น intro ปกติ |
 | `NoMods` | `false` | ตั้ง `true` เพื่อข้าม mod ทั้งหมดในโฟลเดอร์ `Mods` (ไม่ validate/load mod ใด ๆ) — launcher แสดง toggle "Disable All Mods" ในหน้า Settings |
-| `JoystickTextureStyle` | `""` (ค่าว่าง → ใช้สไตล์แรกใน `JoystickStyles.All` = `ab`) | สไตล์ไอคอนปุ่มลอยของ virtual joypad: `xbox` (X = ใช้เครื่องมือ, A = check), `nintendoSwitch` (Y = ใช้เครื่องมือ, A = check), `ab` (A = ใช้เครื่องมือ, B = check), `ps5` (Square = ใช้เครื่องมือ, Cross = check) — ปุ่ม Move ใช้ badge 4-way arrow สี coral (`MoveGlyph`/`MoveAccent`) ร่วมกันทุก style เพื่อให้ทั้ง 3 ปุ่มหน้าตา/ความทึบเท่ากัน — เปลี่ยนได้จาก Options → Joystick texture style ในเกม (บันทึกทันที); ค่าที่ไม่ตรงกับ style ไหนเลยจะ fallback ไป `JoystickStyles.All[0]` |
+| `JoystickTextureStyle` | `"vanilla"` (ค่าว่าง/ไม่รู้จัก → `vanilla`) | สไตล์ไอคอนปุ่มลอยของ virtual joypad: `vanilla` (ใช้ texture เดิมของเกม ไม่มี badge overlay — ค่า default), `xbox` (X = ใช้เครื่องมือ, A = check), `nintendoSwitch` (Y = ใช้เครื่องมือ, A = check), `ab` (A = ใช้เครื่องมือ, B = check), `ps5` (Square = ใช้เครื่องมือ, Cross = check) — ปุ่ม Move ใช้ badge 4-way arrow สี coral (`MoveGlyph`/`MoveAccent`) ร่วมกันทุก style ที่เปิด badge เพื่อให้ทั้ง 3 ปุ่มหน้าตา/ความทึบเท่ากัน — เปลี่ยนได้จาก Options → Joystick texture style ในเกม (บันทึกทันที); ค่าที่ไม่ตรงกับ style ไหนเลยจะ fallback ไป `vanilla` |
 | `JoypadOpacity` | `40` | ความทึบของปุ่ม virtual joypad ทั้ง 3 ปุ่ม (Move, A, B) เป็นเปอร์เซ็นต์ (10–100) — ตรงกับ `VirtualJoypad.buttonAlpha` ของเกม (default 0.4 = 40%) เปลี่ยนได้จาก Options → Adjust Joypad Controls → สไลเดอร์ `Joypad Opacity` (บันทึกตอนปล่อยนิ้ว/กด OK, กด Cancel คืนค่าเดิม, กด Default กลับเป็น 40) |
 | `RewriteCache.Enabled` | `true` | เปิด cache ของ mod assembly ที่ rewrite แล้ว (ดู `docs/android-rewrite-cache.md`) |
 | `RewriteCache.MaxSizeBytes` | `536870912` (512 MiB) | เพดานขนาด cache; เกินแล้วลบ entry เก่าสุดจนเหลือ 80% |

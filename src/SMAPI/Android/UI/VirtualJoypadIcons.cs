@@ -89,6 +89,9 @@ internal static class VirtualJoypadIcons
             return;
 
         EnsureStyleLoaded();
+        if (!style.DrawBadges)
+            return;
+
         EnsureTextures(b.GraphicsDevice);
 
         // the game draws the base circles at 40% opacity; brighten the badges so the glyphs stay readable
