@@ -33,6 +33,7 @@ internal static class VirtualJoypadIcons
 
     private static JoystickStyleItem style = JoystickStyles.Default;
     private static bool styleLoaded;
+    private static Texture2D? iconMove;
     private static Texture2D? iconUseTool;
     private static Texture2D? iconCheck;
     private static GraphicsDevice? cachedDevice;
@@ -82,8 +83,6 @@ internal static class VirtualJoypadIcons
             return;
         if (!joypad.showJoystick && !joypad.adjustmentMode)
             return;
-        if (!ShowsActionButtons())
-            return;
 
         float baseAlpha = joypad.buttonAlpha * ButtonFadeAlpha(joypad);
         if (baseAlpha <= 0f)
@@ -96,9 +95,15 @@ internal static class VirtualJoypadIcons
         float idleAlpha = Math.Min(1f, baseAlpha * 2f);
         float pressedAlpha = Math.Min(1f, baseAlpha * 3f);
 
-        // the game's buttonA is the use-tool button; buttonB is the check/action button
-        DrawIcon(b, iconUseTool!, joypad.buttonA.bounds, joypad.ButtonAPressed ? pressedAlpha : idleAlpha);
-        DrawIcon(b, iconCheck!, joypad.buttonB.bounds, joypad.ButtonBPressed ? pressedAlpha : idleAlpha);
+        // draw the move joystick badge too, so all three buttons share the same look and effective opacity
+        DrawIcon(b, iconMove!, joypad.joystick.bounds, joypad.joystickHeld ? pressedAlpha : idleAlpha);
+
+        if (ShowsActionButtons())
+        {
+            // the game's buttonA is the use-tool button; buttonB is the check/action button
+            DrawIcon(b, iconUseTool!, joypad.buttonA.bounds, joypad.ButtonAPressed ? pressedAlpha : idleAlpha);
+            DrawIcon(b, iconCheck!, joypad.buttonB.bounds, joypad.ButtonBPressed ? pressedAlpha : idleAlpha);
+        }
     }
 
     /// <summary>Whether the game currently draws the A/B action buttons for the active weapon-control mode.</summary>
@@ -136,20 +141,23 @@ internal static class VirtualJoypadIcons
 
     private static void EnsureTextures(GraphicsDevice device)
     {
-        if (cachedDevice == device && iconUseTool != null && iconCheck != null)
+        if (cachedDevice == device && iconMove != null && iconUseTool != null && iconCheck != null)
             return;
 
         DisposeTextures();
         cachedDevice = device;
 
+        iconMove = CreateIconTexture(device, JoystickStyles.MoveGlyph, JoystickStyles.MoveAccent);
         iconUseTool = CreateIconTexture(device, style.UseToolGlyph, style.UseToolAccent);
         iconCheck = CreateIconTexture(device, style.CheckGlyph, style.CheckAccent);
     }
 
     private static void DisposeTextures()
     {
+        try { iconMove?.Dispose(); } catch { /* ignore */ }
         try { iconUseTool?.Dispose(); } catch { /* ignore */ }
         try { iconCheck?.Dispose(); } catch { /* ignore */ }
+        iconMove = null;
         iconUseTool = null;
         iconCheck = null;
     }

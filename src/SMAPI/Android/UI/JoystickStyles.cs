@@ -82,6 +82,19 @@ internal static class JoystickStyles
     };
 
 
+    /// <summary>7x7 pixel glyph for the move joystick (four-way arrows), drawn at 2x scale.</summary>
+    private static readonly string[] GlyphMove =
+    {
+        "...#...",
+        "..###..",
+        ".#.#.#.",
+        "###.###",
+        ".#.#.#.",
+        "..###..",
+        "...#..."
+    };
+
+
     /*********
     ** Colors
     *********/
@@ -93,6 +106,7 @@ internal static class JoystickStyles
     private static readonly Color AccentBlue = new(86, 176, 224, 255);      // B (generic A/B style)
     private static readonly Color AccentSquare = new(236, 161, 228, 255);   // Square (Use Tool on PlayStation)
     private static readonly Color AccentCross = new(154, 176, 236, 255);    // Cross (Check/Action on PlayStation)
+    private static readonly Color AccentMove = new(236, 132, 126, 255);     // Move joystick (soft coral, shared by all styles)
 
 
     /*********
@@ -136,6 +150,12 @@ internal static class JoystickStyles
 
     /// <summary>The default style: the first registered style.</summary>
     public static JoystickStyleItem Default => All[0];
+
+    /// <summary>The pixel glyph rows drawn on the move joystick (shared by all styles).</summary>
+    public static string[] MoveGlyph => GlyphMove;
+
+    /// <summary>The accent color for the move joystick's ring and glyph (shared by all styles).</summary>
+    public static Color MoveAccent => AccentMove;
 
 
     /*********

@@ -37,6 +37,7 @@ internal static class AndroidBootstrap
                 Log.enabled = true;
 
             HarmonyInstance = new Harmony(nameof(AndroidBootstrap));
+            JoypadOpacityOption.Initialize(HarmonyInstance);
             VersionOverlay.Initialize();
             // Android: let the ADB shell push SMAPI console commands into the running game.
             if (adbEnabled)

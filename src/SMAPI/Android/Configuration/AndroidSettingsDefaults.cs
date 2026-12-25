@@ -24,5 +24,14 @@ internal static class AndroidSettingsDefaults
 
     /// <summary>The default style of the on-screen virtual joypad button icons. Empty means "use the first registered style" in <c>JoystickStyles</c>.</summary>
     public const string JoystickTextureStyle = "";
+
+    /// <summary>The default opacity of the on-screen virtual joypad buttons (move joystick, A, B), as a percentage. Matches the game's <c>VirtualJoypad.buttonAlpha</c> (0.4).</summary>
+    public const int JoypadOpacity = 40;
+
+    /// <summary>The minimum opacity of the on-screen virtual joypad buttons (percentage).</summary>
+    public const int JoypadOpacityMin = 10;
+
+    /// <summary>The maximum opacity of the on-screen virtual joypad buttons (percentage).</summary>
+    public const int JoypadOpacityMax = 100;
 }
 #endif

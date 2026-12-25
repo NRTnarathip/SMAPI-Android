@@ -54,6 +54,9 @@ internal sealed class AndroidSettings
     /// <summary>The style of the on-screen virtual joypad button icons: <c>xbox</c>, <c>nintendoSwitch</c>, <c>ab</c>, or <c>ps5</c>.</summary>
     public string JoystickTextureStyle { get; set; } = AndroidSettingsDefaults.JoystickTextureStyle;
 
+    /// <summary>The opacity of the on-screen virtual joypad buttons (move joystick, A, B) as a percentage (10–100).</summary>
+    public int JoypadOpacity { get; set; } = AndroidSettingsDefaults.JoypadOpacity;
+
     /// <summary>The rewrite-cache settings.</summary>
     public RewriteCacheSettings RewriteCache { get; set; } = new();
 
@@ -169,6 +172,7 @@ internal sealed class AndroidSettings
     private void Normalize()
     {
         this.JoystickTextureStyle = JoystickStyles.Normalize(this.JoystickTextureStyle);
+        this.JoypadOpacity = Math.Clamp(this.JoypadOpacity, AndroidSettingsDefaults.JoypadOpacityMin, AndroidSettingsDefaults.JoypadOpacityMax);
         this.RewriteCache ??= new RewriteCacheSettings();
         this.DisabledMods = this.DisabledModsImpl;
     }

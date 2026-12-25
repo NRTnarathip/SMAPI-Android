@@ -120,6 +120,7 @@ internal class Program
                 SkipIntro = AndroidSettingsDefaults.SkipIntro,
                 NoMods = AndroidSettingsDefaults.NoMods,
                 JoystickTextureStyle = AndroidSettingsDefaults.JoystickTextureStyle,
+                JoypadOpacity = AndroidSettingsDefaults.JoypadOpacity,
                 RewriteCache = new
                 {
                     Enabled = AndroidSettingsDefaults.RewriteCacheEnabled,
